@@ -257,3 +257,64 @@ body.bg-photo footer { width: fit-content; max-width: calc(100% - 32px); margin:
 .modal-btns { display: flex; gap: 10px; }
 .modal-btns button { flex: 1; }
 .modal-btns button.danger { background: var(--danger); color: #fff; border-color: var(--danger); font-weight: 700; }
+
+
+/* ===== 패션 커머스 테마: 흑백, 각진 모서리, 굵은 산세리프 ===== */
+:root { --bg: #fff; --ink: #000; --muted: #8a8a8a; --line: #e3e3e3; --dark: #000; --radius: 0; --tile: #f3f3f3; --point: #000; --icon: #222; }
+body, body.bg-pattern { background: #fff; background-image: none; overflow-x: hidden; }
+h1, h2, h3, h4, .brand strong { font-family: inherit; letter-spacing: -.02em; font-weight: 800; }
+.top { border-bottom: 1px solid #000; }
+.logo { border-radius: 0; font-family: inherit; }
+.nav-pill, .nav-link, button.nav-link.plain { border-radius: 0; }
+.nav-pill.on, .nav-link.on { background: none; color: #000; font-weight: 800; box-shadow: inset 0 -2px 0 #000; }
+.count, .nav-link.on .count { border-radius: 0; background: #000; color: #fff; }
+.card, .rate, .note, .notice, .flash, .modal-box { border-radius: 0; box-shadow: none; }
+.flash, .modal-box { box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+.card, .rate { border: 1px solid var(--line); }
+.kicker, .right .kicker, .narrow .kicker { color: var(--muted); letter-spacing: 0; font-weight: 600; font-size: .8rem; }
+.tile span, .chip span, .tag, .pill, .links a, .reason, .rate-btn, button, .btn, .cta, .basics, .height-row input,
+input[type=text], input[type=password] { border-radius: 0; }
+.tile input:checked + span, .chip input:checked + span { background: var(--point); border-color: var(--point); }
+.tag.solid { background: #000; }
+.cta { box-shadow: none; padding: 18px; font-size: 1rem; }
+input[type=text], input[type=password], .height-row input { background: #f6f6f6; border-color: #f6f6f6; }
+.pill { background: var(--tile); }
+.note { background: #f7f7f7; border-color: #f7f7f7; }
+.flash-ic, .notice::before { border-radius: 0; }
+.auth-layout .auth { border-radius: 0; }
+
+/* 사진 배너 */
+.hero { position: relative; width: 100vw; margin: 0 0 28px calc(50% - 50vw); min-height: 280px; display: flex; align-items: flex-end; color: #fff;
+  background: linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.35) 55%, rgba(0,0,0,.05) 100%), url("img/bg-wardrobe.jpg") center 30% / cover no-repeat; }
+.hero-in { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px 34px; }
+.hero h1 { margin: 0 0 8px; font-size: 2.5rem; line-height: 1.15; }
+.hero p { margin: 0; max-width: 480px; color: #e8e8e8; font-size: .98rem; }
+@media (max-width: 520px) { .hero { min-height: 220px; } .hero h1 { font-size: 1.8rem; } }
+
+/* 결과: 상품 목록처럼 3칸 */
+.pieces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0 6px; }
+@media (max-width: 700px) { .pieces { grid-template-columns: 1fr; } }
+.piece { border: 0; padding: 0; }
+.piece-img { position: relative; aspect-ratio: 1 / 1.05; background: var(--tile); display: grid; place-items: center; color: var(--icon); }
+.piece-img .ic { width: 54%; height: 54%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.piece-img .tag { position: absolute; left: 0; top: 0; padding: 4px 10px; font-size: .72rem; }
+.piece strong { display: block; margin-top: 10px; font-size: .95rem; line-height: 1.35; }
+.piece p { margin: 4px 0 0; font-size: .82rem; color: var(--muted); }
+.piece .links a { padding: 4px 9px; font-size: .74rem; }
+.look-title { font-size: 1.35rem; }
+.hero p, .sub, .piece p, .look-title, .piece strong { word-break: keep-all; }
+
+
+/* 무드 사진 카드 */
+.moods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mood { display: block; }
+.mood-card { display: block; border: 1px solid var(--line); background: #fff; cursor: pointer; overflow: hidden; }
+.mood-card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 22%; }
+.mood-card b { display: block; padding: 9px 10px; font-size: .84rem; line-height: 1.3; word-break: keep-all; }
+.mood input:checked + .mood-card { outline: 3px solid var(--point); outline-offset: -3px; }
+.mood input:checked + .mood-card b { background: var(--point); color: #fff; }
+.mood input:focus-visible + .mood-card { outline: 3px solid #e0745b; outline-offset: 2px; }
+footer small { display: block; margin-top: 4px; opacity: .8; }
+footer a { color: inherit; }
+.mood { display: flex; }
+.mood-card { width: 100%; }

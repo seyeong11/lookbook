@@ -19,3 +19,10 @@ python app.py
 ## 배포 (Render)
 GitHub 연결 → Build `pip install -r requirements.txt` → Start `gunicorn app:app`
 → 환경변수 `GEMINI_API_KEY`, `SECRET_KEY` 등록
+
+## 사진 출처
+무드 선택 카드의 사진은 [Pexels](https://www.pexels.com) 무료 사진입니다. (Pexels 라이선스: 무료 사용 가능)
+- 스트릿 & 고프코어: Brian Jiz (`pexels-brianjiz-13277217`)
+- 미니멀 & 클린: Shreyash Patil (`pexels-shreyashpatil-19101328`)
+- 시티보이 & 아메카지: Mikhail Nilov (`pexels-mikhail-nilov-7682118`)
+- 댄디 & 비즈니스 캐주얼: Automne Noble (`pexels-automnenoble-4687038`)

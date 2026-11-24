@@ -9,17 +9,20 @@
   <p class="kicker">KEY ITEM · {{ look.main_item }}</p>
   {% if result.summary %}<h3 class="look-title">{{ result.summary }}</h3>{% endif %}
 
+  <div class="pieces">
   {% for key, label in [('top', '상의'), ('bottom', '하의'), ('shoes', '신발')] %}
   {% set part = result.outfit[key] %}
   <div class="piece">
-    <div class="piece-head"><span class="tag solid">{{ label }}</span><strong>{{ part.name }}</strong></div>
+    <div class="piece-img"><svg class="ic" aria-hidden="true"><use href="#i-{{ key }}"/></svg><span class="tag solid">{{ label }}</span></div>
+    <strong>{{ part.name }}</strong>
     {% if part.reason %}<p>{{ part.reason }}</p>{% endif %}
     <div class="links">
-      <a target="_blank" rel="noopener" href="https://search.naver.com/search.naver?where=image&query={{ result.search_queries[key]|urlq }}">네이버 사진 보기 ↗</a>
-      <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q={{ result.search_queries[key]|urlq }}">구글 사진 보기 ↗</a>
+      <a target="_blank" rel="noopener" href="https://search.naver.com/search.naver?where=image&query={{ result.search_queries[key]|urlq }}">네이버 사진 ↗</a>
+      <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q={{ result.search_queries[key]|urlq }}">구글 사진 ↗</a>
     </div>
   </div>
   {% endfor %}
+  </div>
 
   {% if result.fit_tips %}
   <h4>핏 연출 팁</h4>

@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% from "_look.html" import look_card %}
 {% block content %}
+<section class="hero">
+  <div class="hero-in">
+    <h1>오늘 무엇을 입을까요?</h1>
+    <p>오늘 날씨와 일정, 그리고 꼭 입고 싶은 옷 하나만 알려 주세요. 어울리는 상의·하의·신발은 AI가 골라 드릴게요.</p>
+  </div>
+</section>
 <div class="split">
 
   {# ───────── 왼쪽: 입력 ───────── #}
   <section class="left">
-    <div class="card intro">
-      <p class="kicker">PERSONAL STYLIST</p>
-      <h1>오늘 무엇을 입을까요?</h1>
-      <p class="sub">오늘의 날씨와 기분에 맞춰, 하나의 옷에서 코디를 시작해 보세요.</p>
-    </div>
-
     <form class="card" method="post" action="{{ url_for('recommend') }}" id="lookForm">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <fieldset>
@@ -47,9 +47,10 @@
 
       <fieldset>
         <legend>4. 선호 스타일 무드</legend>
-        <div class="chips two">
+        <div class="moods">
           {% for name, icon in moods %}
-          <label class="chip"><input type="radio" name="mood" value="{{ name }}" {{ 'checked' if form.mood == name }} required><span><i>{{ icon }}</i>{{ name }}</span></label>
+          <label class="mood"><input type="radio" name="mood" value="{{ name }}" {{ 'checked' if form.mood == name }} required>
+            <span class="mood-card"><img src="{{ url_for('static', filename='img/' ~ mood_images[name]) }}" alt="" loading="lazy" width="560" height="560"><b>{{ name }}</b></span></label>
           {% endfor %}
         </div>
       </fieldset>

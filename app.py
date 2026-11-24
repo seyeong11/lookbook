@@ -54,6 +54,10 @@ MOODS = [
     ("스트릿 & 고프코어", "⚡"), ("미니멀 & 클린", "◻️"),
     ("시티보이 & 아메카지", "🧢"), ("댄디 & 비즈니스 캐주얼", "👞"),
 ]
+MOOD_IMAGES = {
+    "스트릿 & 고프코어": "mood-street.jpg", "미니멀 & 클린": "mood-minimal.jpg",
+    "시티보이 & 아메카지": "mood-cityboy.jpg", "댄디 & 비즈니스 캐주얼": "mood-dandy.jpg",
+}
 BASICS = [
     "흰 티셔츠", "검정 티셔츠", "셔츠", "맨투맨", "후드티", "가디건",
     "진청 청바지", "연청 청바지", "검정 슬랙스", "베이지·카키 면바지", "트레이닝 바지",
@@ -223,7 +227,7 @@ def _validate(form):
 def _render_index(form, result=None, look=None, result_json="", status=200, fallback_used=False, log_id=None):
     return render_template(
         "index.html",
-        weathers=WEATHERS, temps=TEMPS, purposes=PURPOSES, moods=MOODS, basics=BASICS, fits=FITS,
+        weathers=WEATHERS, temps=TEMPS, purposes=PURPOSES, moods=MOODS, mood_images=MOOD_IMAGES, basics=BASICS, fits=FITS,
         suggestions=SUGGESTIONS, form=form, result=result, look=look, result_json=result_json,
         fallback_used=fallback_used, log_id=log_id, reasons=REASONS,
     ), status
