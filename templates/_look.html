@@ -1,5 +1,5 @@
 {# 결과 카드 (추천 직후 화면과 보관함 상세 화면에서 같이 사용) #}
-{% macro look_card(look, result) %}
+{% macro look_card(look, result, products={}) %}
 <article class="card look">
   <div class="pills">
     <span class="pill">{{ look.weather }}</span>
@@ -12,8 +12,19 @@
   <div class="pieces">
   {% for key, label in [('top', '상의'), ('bottom', '하의'), ('shoes', '신발')] %}
   {% set part = result.outfit[key] %}
+  {% set prod = products.get(key) %}
   <div class="piece">
-    <div class="piece-img"><svg class="ic" aria-hidden="true"><use href="#i-{{ key }}"/></svg><span class="tag solid">{{ label }}</span></div>
+    <div class="piece-img{% if prod and prod.photo %} has-photo{% endif %}">
+      {% if prod and prod.photo %}
+      <img src="{{ prod.photo }}" alt="{{ prod.name }}" loading="lazy">
+      {% elif prod %}
+      <svg class="ic filled" aria-hidden="true" style="--c: {{ prod.color }}"><use href="#i-{{ key }}"/></svg>
+      {% else %}
+      <svg class="ic" aria-hidden="true"><use href="#i-{{ key }}"/></svg>
+      {% endif %}
+      <span class="tag solid">{{ label }}</span>
+    </div>
+    {% if prod %}<p class="prod-name">비슷한 상품 · {{ prod.name }}</p>{% endif %}
     <strong>{{ part.name }}</strong>
     {% if part.reason %}<p>{{ part.reason }}</p>{% endif %}
     <div class="links">

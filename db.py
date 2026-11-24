@@ -3,6 +3,7 @@
 users : 회원 (비밀번호는 해시로만 저장)
 looks : 저장한 코디 한 건 = 입력값 + Gemini 결과(JSON 문자열), user_id 로 주인 구분
 ai_logs: AI 호출 기록 (성공/비상모드, 모델, 걸린 시간, 오류) -> 제출용 검증 기록 자료
+products / product_keywords: 상품 카탈로그. AI 추천 아이템 이름을 SQL 로 상품에 매핑 (catalog.py)
 """
 import os
 import sqlite3
@@ -69,6 +70,30 @@ def init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS products (
+                id       INTEGER PRIMARY KEY AUTOINCREMENT,
+                code     TEXT NOT NULL UNIQUE,
+                category TEXT NOT NULL,              -- top / bottom / shoes
+                name     TEXT NOT NULL,
+                color    TEXT NOT NULL DEFAULT '#dddddd',
+                image    TEXT NOT NULL DEFAULT ''    -- static/img/products/ 안의 파일명 또는 http(s) URL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS product_keywords (
+                product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+                keyword    TEXT NOT NULL,
+                weight     INTEGER NOT NULL DEFAULT 1,
+                PRIMARY KEY (product_id, keyword)
+            )
+            """
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_products_category ON products(category)")
+        _seed_products(conn)
         # 예전 버전으로 만든 DB 파일이 있어도 동작하도록 부족한 컬럼을 보정
         cols = [r["name"] for r in conn.execute("PRAGMA table_info(looks)")]
         if "mood" not in cols:
@@ -80,6 +105,44 @@ def init_db():
             conn.execute("ALTER TABLE ai_logs ADD COLUMN rating INTEGER NOT NULL DEFAULT 0")
         if "reason" not in log_cols:
             conn.execute("ALTER TABLE ai_logs ADD COLUMN reason TEXT NOT NULL DEFAULT ''")
+
+
+def _seed_products(conn):
+    """catalog.PRODUCTS 를 DB 에 반영. 이미 있는 상품은 이름/색/키워드만 갱신하고 image 값은 건드리지 않는다."""
+    from catalog import PRODUCTS
+
+    for code, category, name, color, keywords in PRODUCTS:
+        conn.execute(
+            "INSERT INTO products (code, category, name, color, image) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT(code) DO UPDATE SET category = excluded.category, name = excluded.name, color = excluded.color",
+            (code, category, name, color, f"{code}.jpg"),
+        )
+        pid = conn.execute("SELECT id FROM products WHERE code = ?", (code,)).fetchone()[0]
+        conn.execute("DELETE FROM product_keywords WHERE product_id = ?", (pid,))
+        conn.executemany(
+            "INSERT INTO product_keywords (product_id, keyword, weight) VALUES (?, ?, ?)",
+            [(pid, kw.replace(" ", ""), w) for kw, w in keywords.items()],
+        )
+
+
+# ───────── 상품 매핑 ─────────
+def match_product(category, item_name):
+    """AI 가 추천한 아이템 이름에 들어 있는 키워드 가중치를 합산해 같은 칸에서 가장 비슷한 상품 1개를 반환.
+    띄어쓰기는 무시하고 비교한다 (예: "데님 자켓" == "데님자켓"). 맞는 키워드가 하나도 없으면 None."""
+    with get_conn() as conn:
+        return conn.execute(
+            """
+            SELECT p.*, SUM(k.weight) AS score
+            FROM products p
+            JOIN product_keywords k ON k.product_id = p.id
+            WHERE p.category = ?
+              AND instr(replace(?, ' ', ''), k.keyword) > 0
+            GROUP BY p.id
+            ORDER BY score DESC, p.id
+            LIMIT 1
+            """,
+            (category, item_name or ""),
+        ).fetchone()
 
 
 # ───────── 사용자 ─────────

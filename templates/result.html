@@ -2,7 +2,7 @@
 {% from "_look.html" import look_card %}
 {% block content %}
 <h1>오늘의 룩북</h1>
-{{ look_card(look, result) }}
+{{ look_card(look, result, products or {}) }}
 
 <div class="actions">
   <form method="post" action="{{ url_for('save') }}">

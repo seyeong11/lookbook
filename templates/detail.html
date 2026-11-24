@@ -5,7 +5,7 @@
   <p class="kicker">MY LOOKBOOK</p>
   <h1>저장한 코디</h1>
   <p class="sub">{{ row.created_at }} 저장</p>
-  {{ look_card(look, result) }}
+  {{ look_card(look, result, products or {}) }}
 
   <div class="actions">
     <a class="btn" href="{{ url_for('saved') }}">룩북 목록으로</a>

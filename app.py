@@ -224,12 +224,40 @@ def _validate(form):
     return None
 
 
+PRODUCT_IMG_DIR = os.path.join(app.static_folder, "img", "products")
+
+
+def _products_for(result):
+    """추천 결과의 상의/하의/신발 이름을 DB 상품에 매핑. {칸: {name, color, photo}} (못 찾은 칸은 빠짐)."""
+    out = {}
+    if not result:
+        return out
+    for slot in ("top", "bottom", "shoes"):
+        name = (result.get("outfit", {}).get(slot) or {}).get("name", "")
+        try:
+            row = db.match_product(slot, name)
+        except Exception as e:  # noqa: BLE001  상품 매핑이 실패해도 추천 화면은 그대로 보여준다
+            print(f"[상품 매핑 실패] {type(e).__name__}: {e}")
+            row = None
+        if row is None:
+            continue
+        image = row["image"] or ""
+        if image.startswith(("http://", "https://")):
+            photo = image
+        elif image and os.path.isfile(os.path.join(PRODUCT_IMG_DIR, image)):
+            photo = url_for("static", filename=f"img/products/{image}")
+        else:
+            photo = ""  # 사진 파일이 아직 없으면 대표색 일러스트로 표시
+        out[slot] = {"name": row["name"], "color": row["color"], "photo": photo}
+    return out
+
+
 def _render_index(form, result=None, look=None, result_json="", status=200, fallback_used=False, log_id=None):
     return render_template(
         "index.html",
         weathers=WEATHERS, temps=TEMPS, purposes=PURPOSES, moods=MOODS, mood_images=MOOD_IMAGES, basics=BASICS, fits=FITS,
         suggestions=SUGGESTIONS, form=form, result=result, look=look, result_json=result_json,
-        fallback_used=fallback_used, log_id=log_id, reasons=REASONS,
+        fallback_used=fallback_used, log_id=log_id, reasons=REASONS, products=_products_for(result),
     ), status
 
 
@@ -371,7 +399,7 @@ def detail(look_id):
         "weather": row["weather"], "purpose": row["purpose"], "mood": row["mood"],
         "main_item": row["main_item"], "basics": [b for b in row["basics"].split(",") if b],
     }
-    return render_template("detail.html", look=look, result=result, row=row)
+    return render_template("detail.html", look=look, result=result, row=row, products=_products_for(result))
 
 
 @app.route("/saved/<int:look_id>/delete", methods=["POST"])

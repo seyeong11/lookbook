@@ -103,7 +103,7 @@
         </div>
       </div>
       {% endif %}
-      {{ look_card(look, result) }}
+      {{ look_card(look, result, products or {}) }}
       {% if log_id and not fallback_used %}
       <div class="rate" id="rate" data-log="{{ log_id }}" data-token="{{ csrf_token() }}" data-url="{{ url_for('feedback') }}">
         <p class="rate-title">이 추천은 어땠나요?</p>

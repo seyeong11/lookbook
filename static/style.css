@@ -297,6 +297,11 @@ input[type=text], input[type=password], .height-row input { background: #f6f6f6;
 .piece { border: 0; padding: 0; }
 .piece-img { position: relative; aspect-ratio: 1 / 1.05; background: var(--tile); display: grid; place-items: center; color: var(--icon); }
 .piece-img .ic { width: 54%; height: 54%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.piece-img.has-photo { overflow: hidden; }
+.piece-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.piece-img .ic.filled { fill: var(--c); stroke: #222; }
+.piece .prod-name { margin: 8px 0 0; font-size: .74rem; color: var(--muted); }
+.piece .prod-name + strong { margin-top: 2px; }
 .piece-img .tag { position: absolute; left: 0; top: 0; padding: 4px 10px; font-size: .72rem; }
 .piece strong { display: block; margin-top: 10px; font-size: .95rem; line-height: 1.35; }
 .piece p { margin: 4px 0 0; font-size: .82rem; color: var(--muted); }
