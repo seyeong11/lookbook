@@ -278,7 +278,7 @@ input[type=text], input[type=password] { border-radius: 0; }
 .tag.solid { background: #000; }
 .cta { box-shadow: none; padding: 18px; font-size: 1rem; }
 input[type=text], input[type=password], .height-row input { background: #f6f6f6; border-color: #f6f6f6; }
-.pill { background: var(--tile); }
+.pill { background: #000; color: #fff; }
 .note { background: #f7f7f7; border-color: #f7f7f7; }
 .flash-ic, .notice::before { border-radius: 0; }
 .auth-layout .auth { border-radius: 0; }
