@@ -286,6 +286,14 @@ input[type=text], input[type=password], .height-row input { background: #f6f6f6;
 /* 사진 배너 */
 .hero { position: relative; width: 100vw; margin: 0 0 28px calc(50% - 50vw); min-height: 280px; display: flex; align-items: flex-end; color: #fff;
   background: linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.35) 55%, rgba(0,0,0,.05) 100%), url("img/bg-wardrobe.jpg") center 30% / cover no-repeat; }
+/* 사진을 페이지 전체 배경(고정)으로: 배너와 같은 어두운 톤을 화면 전체에 깔고, 배너 자체는 투명하게 */
+body.bg-full::before { background: linear-gradient(rgba(0,0,0,.42), rgba(0,0,0,.42)), url("img/bg-wardrobe.jpg") center / cover no-repeat; }
+body.bg-full .hero { background: none; }
+/* 배경 위에 바로 놓인 제목·설명 글씨는 흰색으로 (카드 안의 글씨는 그대로) */
+body.bg-full main > * > :is(h1, .kicker, .sub),
+body.bg-full .right > :is(.kicker, .right-title),
+body.bg-full .guest-save .sub { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+body.bg-full main > * > .kicker, body.bg-full .right > .kicker { color: rgba(255,255,255,.75); }
 .hero-in { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px 34px; }
 .hero h1 { margin: 0 0 8px; font-size: 2.5rem; line-height: 1.15; }
 .hero p { margin: 0; max-width: 480px; color: #e8e8e8; font-size: .98rem; }

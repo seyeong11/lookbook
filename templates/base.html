@@ -6,7 +6,7 @@
   <title>{% block title %}Today's Lookbook{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body class="{% block body_class %}bg-pattern{% endblock %}">
+<body class="{% block body_class %}bg-photo bg-full{% endblock %}">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-top" viewBox="0 0 64 64"><path d="M22 10 8 18l5 12 7-3v27h24V27l7 3 5-12-14-8c-2 5-18 5-20 0Z"/></symbol>
     <symbol id="i-bottom" viewBox="0 0 64 64"><path d="M20 8h24l4 48H35l-3-30-3 30H16Z"/><path d="M20 14h24"/></symbol>
