@@ -194,10 +194,10 @@ def _weather_text(weather, temp):
     return f"{weather} · {temp}"
 
 
-def _default_form():
+def _default_form(mood=None):
     return {
         "weather": WEATHERS[0][0], "temp": TEMPS[0], "purpose": PURPOSES[0][0],
-        "mood": MOODS[0][0], "main_item": "", "basics": [], "height": "", "fit": "",
+        "mood": mood if mood in _names(MOODS) else MOODS[0][0], "main_item": "", "basics": [], "height": "", "fit": "",
     }
 
 
@@ -252,23 +252,29 @@ def _products_for(result):
         if slot in real:
             out[slot] = real[slot]
             continue
-        name = (outfit.get(slot) or {}).get("name", "")
-        try:
-            row = db.match_product(slot, name)
-        except Exception as e:  # noqa: BLE001
-            print(f"[상품 매핑 실패] {type(e).__name__}: {e}")
-            row = None
-        if row is None:
-            continue
-        image = row["image"] or ""
-        if image.startswith(("http://", "https://")):
-            photo = image
-        elif image and os.path.isfile(os.path.join(PRODUCT_IMG_DIR, image)):
-            photo = url_for("static", filename=f"img/products/{image}")
-        else:
-            photo = ""
-        out[slot] = {"name": row["name"], "color": row["color"], "image": photo}
+        prod = _catalog_product(slot, (outfit.get(slot) or {}).get("name", ""))
+        if prod:
+            out[slot] = prod
     return out
+
+
+def _catalog_product(slot, name):
+    """카탈로그에서 이름이 가장 비슷한 상품 (대표색 일러스트 또는 사진). 없으면 None."""
+    try:
+        row = db.match_product(slot, name)
+    except Exception as e:  # noqa: BLE001
+        print(f"[상품 매핑 실패] {type(e).__name__}: {e}")
+        row = None
+    if row is None:
+        return None
+    image = row["image"] or ""
+    if image.startswith(("http://", "https://")):
+        photo = image
+    elif image and os.path.isfile(os.path.join(PRODUCT_IMG_DIR, image)):
+        photo = url_for("static", filename=f"img/products/{image}")
+    else:
+        photo = ""
+    return {"name": row["name"], "color": row["color"], "image": photo}
 
 
 def _render_index(form, result=None, look=None, result_json="", status=200, fallback_used=False, log_id=None):
@@ -294,9 +300,20 @@ def _log_ai(form, weather_text, status, meta, result):
 
 
 # ───────── 코디 추천 / 저장 ─────────
+# 랜딩의 결과 예시: AI를 부르지 않고 비상용 예시 코디 + 카탈로그 일러스트로 보여준다
+LANDING_EXAMPLE = ("연청 와이드 데님", "미니멀 & 클린")
+
+
 @app.route("/")
+def home():
+    example = ai.fallback(*LANDING_EXAMPLE)
+    products = {s: p for s in ("top", "bottom", "shoes") if (p := _catalog_product(s, example["outfit"][s]["name"]))}
+    return render_template("landing.html", moods=MOODS, mood_images=MOOD_IMAGES, example=example, products=products, key_item=LANDING_EXAMPLE[0])
+
+
+@app.route("/style")
 def index():
-    return _render_index(_default_form())
+    return _render_index(_default_form(request.args.get("mood")))
 
 
 @app.route("/recommend", methods=["POST"])
@@ -509,7 +526,7 @@ def login():
 def logout():
     session.clear()
     flash("로그아웃했어요.", "ok")
-    return redirect(url_for("index"))
+    return redirect(url_for("home"))
 
 
 # ───────── 관리자: AI 호출 기록 (검증 기록용) ─────────

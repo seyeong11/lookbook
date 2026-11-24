@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block body_class %}landing{% endblock %}
+{% block content %}
+<section class="land-hero">
+  <div class="land-hero-in">
+    <p class="land-kicker">AI PERSONAL STYLING</p>
+    <h1>옷 하나만 정하세요.<br>나머지는 AI가 맞춰요.</h1>
+    <p class="land-lead">날씨와 일정에 맞는 상의·하의·신발을 쉬운 말로 추천하고, 실제 상품까지 찾아 드려요.</p>
+    <a class="land-cta" href="{{ url_for('index') }}">무료로 코디 받기 →</a>
+  </div>
+</section>
+
+<section class="land-sec">
+  <p class="kicker">HOW IT WORKS</p>
+  <ol class="land-steps">
+    <li><span>01</span><strong>날씨·목적</strong><p>오늘 날씨와 일정을 골라요.</p></li>
+    <li><span>02</span><strong>메인 아이템</strong><p>꼭 입고 싶은 옷 하나를 적어요.</p></li>
+    <li><span>03</span><strong>AI 코디</strong><p>나머지 코디와 상품 링크를 받아요.</p></li>
+  </ol>
+</section>
+
+<section class="land-sec">
+  <p class="kicker">STYLE MOODS</p>
+  <div class="land-moods">
+    {% for name, icon in moods %}
+    <a class="land-mood" href="{{ url_for('index', mood=name) }}">
+      <img src="{{ url_for('static', filename='img/' ~ mood_images[name]) }}" alt="" loading="lazy" width="560" height="560">
+      <b>{{ name }}</b>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="land-sec">
+  <p class="kicker">EXAMPLE · KEY ITEM {{ key_item }}</p>
+  <div class="card land-example">
+    <div class="pieces">
+    {% for key, label in [('top', '상의'), ('bottom', '하의'), ('shoes', '신발')] %}
+    {% set prod = products.get(key) %}
+    <div class="piece">
+      <div class="piece-img{% if prod and prod.image %} has-photo{% endif %}">
+        {% if prod and prod.image %}<img src="{{ prod.image }}" alt="{{ prod.name }}" loading="lazy">
+        {% elif prod %}<svg class="ic filled" aria-hidden="true" style="--c: {{ prod.color }}"><use href="#i-{{ key }}"/></svg>
+        {% else %}<svg class="ic" aria-hidden="true"><use href="#i-{{ key }}"/></svg>{% endif %}
+        <span class="tag solid">{{ label }}</span>
+      </div>
+      <strong>{{ example.outfit[key].name }}</strong>
+      <p>{{ example.outfit[key].reason }}</p>
+    </div>
+    {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="land-end">
+  <h2>오늘 코디, 지금 정해 볼까요?</h2>
+  <a class="land-cta" href="{{ url_for('index') }}">코디 받으러 가기 →</a>
+</section>
+{% endblock %}
