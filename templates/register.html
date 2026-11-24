@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}회원가입 · Today's Lookbook{% endblock %}
+{% block body_class %}bg-photo{% endblock %}
+{% block content %}
+<div class="auth-layout">
+<div class="auth">
+  <p class="kicker">CREATE ACCOUNT</p>
+  <h1>회원가입</h1>
+  <p class="sub">가입하면 마음에 드는 코디를 저장해 둘 수 있어요.</p>
+
+  <form class="card authform" method="post" action="{{ url_for('register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">아이디 <small>3~20자 · 한글, 영문, 숫자, _</small></label>
+    <input type="text" id="username" name="username" value="{{ username }}" maxlength="20" autocomplete="username" required autofocus>
+    <label for="password">비밀번호 <small>8자 이상</small></label>
+    <input type="password" id="password" name="password" minlength="8" maxlength="100" autocomplete="new-password" required>
+    <label for="password2">비밀번호 확인</label>
+    <input type="password" id="password2" name="password2" minlength="8" maxlength="100" autocomplete="new-password" required>
+    <button type="submit" class="cta">가입하기</button>
+  </form>
+  <p class="auth-switch">이미 계정이 있나요? <a href="{{ url_for('login') }}">로그인</a></p>
+</div>
+</div>
+{% endblock %}

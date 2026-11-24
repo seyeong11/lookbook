@@ -1,0 +1,45 @@
+{# 결과 카드 (추천 직후 화면과 보관함 상세 화면에서 같이 사용) #}
+{% macro look_card(look, result) %}
+<article class="card look">
+  <div class="pills">
+    <span class="pill">{{ look.weather }}</span>
+    <span class="pill">{{ look.purpose }}</span>
+    {% if look.mood %}<span class="pill">{{ look.mood }}</span>{% endif %}
+  </div>
+  <p class="kicker">KEY ITEM · {{ look.main_item }}</p>
+  {% if result.summary %}<h3 class="look-title">{{ result.summary }}</h3>{% endif %}
+
+  {% for key, label in [('top', '상의'), ('bottom', '하의'), ('shoes', '신발')] %}
+  {% set part = result.outfit[key] %}
+  <div class="piece">
+    <div class="piece-head"><span class="tag solid">{{ label }}</span><strong>{{ part.name }}</strong></div>
+    {% if part.reason %}<p>{{ part.reason }}</p>{% endif %}
+    <div class="links">
+      <a target="_blank" rel="noopener" href="https://search.naver.com/search.naver?where=image&query={{ result.search_queries[key]|urlq }}">네이버 사진 보기 ↗</a>
+      <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q={{ result.search_queries[key]|urlq }}">구글 사진 보기 ↗</a>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if result.fit_tips %}
+  <h4>핏 연출 팁</h4>
+  <ul>{% for t in result.fit_tips %}<li>{{ t }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if result.substitutes %}
+  <h4>없다면 이걸로 대체하세요</h4>
+  <ul>
+    {% for s in result.substitutes %}
+    <li><strong>{{ s.item }}</strong> 대신 <strong>{{ s.alternative }}</strong> — {{ s.reason }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if result.terms %}
+  <h4>용어 쉬운 풀이</h4>
+  <dl>
+    {% for t in result.terms %}<dt>{{ t.term }}</dt><dd>{{ t.easy }}</dd>{% endfor %}
+  </dl>
+  {% endif %}
+</article>
+{% endmacro %}

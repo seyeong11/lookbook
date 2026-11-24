@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_look.html" import look_card %}
+{% block content %}
+<h1>오늘의 룩북</h1>
+{{ look_card(look, result) }}
+
+<div class="actions">
+  <form method="post" action="{{ url_for('save') }}">
+    <input type="hidden" name="weather" value="{{ look.weather }}">
+    <input type="hidden" name="purpose" value="{{ look.purpose }}">
+    <input type="hidden" name="main_item" value="{{ look.main_item }}">
+    <input type="hidden" name="basics" value="{{ look.basics|join(',') }}">
+    <input type="hidden" name="result_json" value="{{ result_json }}">
+    <button type="submit" class="primary">보관함에 저장</button>
+  </form>
+  <a class="btn" href="{{ url_for('index') }}">다시 입력하기</a>
+</div>
+{% endblock %}

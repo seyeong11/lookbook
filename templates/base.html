@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Today's Lookbook{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% block body_class %}bg-pattern{% endblock %}">
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="logo">TL</span>
+        <span class="brand-text"><strong>Today's Lookbook</strong><small>AI FASHION STYLING LAB</small></span>
+      </a>
+      <nav>
+        <a class="nav-pill {{ 'on' if request.endpoint in ('index', 'recommend') }}" href="{{ url_for('index') }}">스타일링 생성</a>
+        {% if current_user %}
+          <a class="nav-link {{ 'on' if request.endpoint in ('saved', 'detail') }}" href="{{ url_for('saved') }}">나만의 룩북 <span class="count">{{ saved_count }}</span></a>
+          {% if is_admin %}<a class="nav-link {{ 'on' if request.endpoint == 'admin_logs' }}" href="{{ url_for('admin_logs') }}">AI 기록</a>{% endif %}
+          <span class="who">{{ current_user.username }}님</span>
+          <form class="inline" method="post" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="nav-link plain">로그아웃</button>
+          </form>
+        {% else %}
+          <a class="nav-link {{ 'on' if request.endpoint == 'login' }}" href="{{ url_for('login') }}">로그인</a>
+          <a class="nav-link {{ 'on' if request.endpoint == 'register' }}" href="{{ url_for('register') }}">회원가입</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="toasts" aria-live="polite">
+        {% for category, m in messages %}
+        <div class="flash {{ category }}" role="alert">
+          <span class="flash-ic" aria-hidden="true">{% if category == 'ok' %}✓{% else %}!{% endif %}</span>
+          <span class="flash-msg">{{ m }}</span>
+          <button type="button" class="flash-x" aria-label="닫기">×</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>AI 추천은 참고용이에요. 실제 착용감과 취향에 맞게 조절해 보세요.</footer>
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmText">
+      <span class="flash-ic modal-ic" aria-hidden="true">!</span>
+      <p id="confirmText"></p>
+      <div class="modal-btns">
+        <button type="button" id="confirmNo">취소</button>
+        <button type="button" id="confirmYes" class="danger">삭제</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    // 알림 공용: 서버 flash 와 JS toast(msg, 'ok'|'err') 가 같은 디자인을 씁니다
+    function wireToast(el) {
+      function close() { el.classList.add("out"); setTimeout(function () { el.remove(); }, 300); }
+      el.querySelector(".flash-x").addEventListener("click", close);
+      if (el.classList.contains("ok")) setTimeout(close, 4500);   // 오류는 직접 닫을 때까지 유지
+    }
+    function toast(msg, type) {
+      var box = document.querySelector(".toasts");
+      if (!box) { box = document.createElement("div"); box.className = "toasts"; box.setAttribute("aria-live", "polite"); document.body.appendChild(box); }
+      var el = document.createElement("div");
+      el.className = "flash " + (type || "ok"); el.setAttribute("role", "alert");
+      el.innerHTML = '<span class="flash-ic" aria-hidden="true"></span><span class="flash-msg"></span><button type="button" class="flash-x" aria-label="닫기">×</button>';
+      el.querySelector(".flash-ic").textContent = type === "err" ? "!" : "✓";
+      el.querySelector(".flash-msg").textContent = msg;
+      box.appendChild(el); wireToast(el);
+    }
+    document.querySelectorAll(".flash").forEach(wireToast);
+
+    // <form data-confirm="문구" data-confirm-yes="버튼 글자"> → 브라우저 기본 창 대신 모달
+    var modal = document.getElementById("confirmModal"), pending = null;
+    document.querySelectorAll("form[data-confirm]").forEach(function (f) {
+      f.addEventListener("submit", function (e) {
+        e.preventDefault(); pending = f;
+        document.getElementById("confirmText").textContent = f.dataset.confirm;
+        document.getElementById("confirmYes").textContent = f.dataset.confirmYes || "확인";
+        modal.hidden = false; document.getElementById("confirmNo").focus();
+      });
+    });
+    function closeModal() { modal.hidden = true; pending = null; }
+    document.getElementById("confirmNo").addEventListener("click", closeModal);
+    modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) closeModal(); });
+    document.getElementById("confirmYes").addEventListener("click", function () { var f = pending; closeModal(); if (f) f.submit(); });
+  </script>
+</body>
+</html>

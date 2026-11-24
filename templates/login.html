@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}로그인 · Today's Lookbook{% endblock %}
+{% block body_class %}bg-photo{% endblock %}
+{% block content %}
+<div class="auth-layout">
+<div class="auth">
+  <p class="kicker">WELCOME BACK</p>
+  <h1>로그인</h1>
+  <p class="sub">저장한 코디를 나만의 룩북에서 다시 볼 수 있어요.</p>
+
+  <form class="card authform" method="post" action="{{ url_for('login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">아이디</label>
+    <input type="text" id="username" name="username" value="{{ username }}" maxlength="20" autocomplete="username" required autofocus>
+    <label for="password">비밀번호</label>
+    <input type="password" id="password" name="password" autocomplete="current-password" required>
+    <button type="submit" class="cta">로그인</button>
+  </form>
+  <p class="auth-switch">아직 계정이 없나요? <a href="{{ url_for('register') }}">회원가입</a></p>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: todays-lookbook
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --timeout 120
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false        # Render 대시보드에서 직접 입력
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAME
+        sync: false        # 회원가입한 내 아이디 (AI 기록 화면 접근용)
+      - key: GEMINI_MODELS
+        sync: false        # 예: gemini-3.5-flash-lite,gemini-3.5-flash
+      - key: DEMO_USERNAME
+        sync: false        # 선택: 시연용 데모 계정 아이디
+      - key: DEMO_PASSWORD
+        sync: false        # 선택: 시연용 데모 계정 비밀번호

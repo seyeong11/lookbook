@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_look.html" import look_card %}
+{% block content %}
+<div class="narrow">
+  <p class="kicker">MY LOOKBOOK</p>
+  <h1>저장한 코디</h1>
+  <p class="sub">{{ row.created_at }} 저장</p>
+  {{ look_card(look, result) }}
+
+  <div class="actions">
+    <a class="btn" href="{{ url_for('saved') }}">룩북 목록으로</a>
+    <form method="post" action="{{ url_for('delete', look_id=row.id) }}" data-confirm="이 코디를 삭제할까요? 삭제하면 되돌릴 수 없어요." data-confirm-yes="삭제">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="danger">삭제</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

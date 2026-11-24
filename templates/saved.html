@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="narrow">
+  <p class="kicker">MY LOOKBOOK</p>
+  <h1>나만의 룩북</h1>
+  {% if not items %}
+    <div class="card empty">
+      <div class="empty-icon">🗂️</div>
+      <h3>아직 저장한 코디가 없어요</h3>
+      <p>마음에 드는 코디를 저장해 보세요.</p>
+      <a class="btn dark" href="{{ url_for('index') }}">코디 받으러 가기</a>
+    </div>
+  {% else %}
+    <ul class="list">
+      {% for it in items %}
+      <li class="card">
+        <a href="{{ url_for('detail', look_id=it.row.id) }}">
+          <p class="meta">{{ it.row.created_at }} · {{ it.row.weather }} · {{ it.row.purpose }}</p>
+          <strong>{{ it.row.main_item }}</strong>
+          {% if it.summary %}<p>{{ it.summary }}</p>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>
+{% endblock %}
