@@ -308,6 +308,14 @@ body.bg-full main > * > .kicker, body.bg-full .right > .kicker { color: rgba(255
 .piece-img.has-photo { overflow: hidden; }
 .piece-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .piece-img .ic.filled { fill: var(--c); stroke: #222; }
+.piece-img > a { position: absolute; inset: 0; }
+.piece .prod { display: block; margin-top: 8px; color: inherit; text-decoration: none; font-size: .78rem; line-height: 1.4; }
+.piece .prod span { display: block; }
+.piece .prod-brand { font-weight: 800; }
+.piece .prod-title { color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.piece .prod-price { margin-top: 2px; font-weight: 700; }
+.piece .prod:hover .prod-title { text-decoration: underline; }
+.piece .prod + strong { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .piece .prod-name { margin: 8px 0 0; font-size: .74rem; color: var(--muted); }
 .piece .prod-name + strong { margin-top: 2px; }
 .piece-img .tag { position: absolute; left: 0; top: 0; padding: 4px 10px; font-size: .72rem; }

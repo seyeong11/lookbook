@@ -14,7 +14,8 @@ python app.py
 
 ## 구조
 - `app.py` 라우트/입력 검증, `ai.py` Gemini 호출(AI 기능 전부), `db.py` SQLite 보관함
-- `catalog.py` 상품 카탈로그 → `db.py` 의 `products`/`product_keywords` 테이블. AI 추천 아이템 이름을 키워드 가중치 SQL 로 같은 칸의 상품에 매핑 (`db.match_product`)
+- `shop.py` 무신사 실제 상품 가져오기: AI 검색어로 무신사 검색 → 첫 상품(광고·품절 제외)의 사진·브랜드·가격·링크. 결과는 SQLite `shop_cache` 에 3일 캐시
+- `catalog.py` 상품 카탈로그 (무신사에서 못 가져올 때 대표색 일러스트로 대신 표시) → `db.py` 의 `products`/`product_keywords` 테이블. AI 추천 아이템 이름을 키워드 가중치 SQL 로 같은 칸의 상품에 매핑 (`db.match_product`)
 - 상품 사진: `static/img/products/<code>.jpg` 를 넣으면 사진, 없으면 대표색 일러스트 표시 (`products.image` 에 URL 도 가능)
 - `templates/`, `static/style.css` 화면
 

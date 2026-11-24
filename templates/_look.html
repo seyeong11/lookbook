@@ -14,9 +14,11 @@
   {% set part = result.outfit[key] %}
   {% set prod = products.get(key) %}
   <div class="piece">
-    <div class="piece-img{% if prod and prod.photo %} has-photo{% endif %}">
-      {% if prod and prod.photo %}
-      <img src="{{ prod.photo }}" alt="{{ prod.name }}" loading="lazy">
+    <div class="piece-img{% if prod and prod.image %} has-photo{% endif %}">
+      {% if prod and prod.image %}
+        {% if prod.url %}<a href="{{ prod.url }}" target="_blank" rel="noopener" aria-label="{{ prod.source }}에서 {{ prod.name }} 보기">{% endif %}
+        <img src="{{ prod.image }}" alt="{{ prod.name }}" loading="lazy" referrerpolicy="no-referrer">
+        {% if prod.url %}</a>{% endif %}
       {% elif prod %}
       <svg class="ic filled" aria-hidden="true" style="--c: {{ prod.color }}"><use href="#i-{{ key }}"/></svg>
       {% else %}
@@ -24,7 +26,13 @@
       {% endif %}
       <span class="tag solid">{{ label }}</span>
     </div>
-    {% if prod %}<p class="prod-name">비슷한 상품 · {{ prod.name }}</p>{% endif %}
+    {% if prod and prod.url %}
+    <a class="prod" href="{{ prod.url }}" target="_blank" rel="noopener">
+      <span class="prod-brand">{{ prod.brand }}</span>
+      <span class="prod-title">{{ prod.name }}</span>
+      {% if prod.price %}<span class="prod-price">{{ "{:,}".format(prod.price) }}원 · {{ prod.source }} ↗</span>{% endif %}
+    </a>
+    {% elif prod %}<p class="prod-name">비슷한 상품 · {{ prod.name }}</p>{% endif %}
     <strong>{{ part.name }}</strong>
     {% if part.reason %}<p>{{ part.reason }}</p>{% endif %}
     <div class="links">

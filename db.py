@@ -93,6 +93,15 @@ def init_db():
             """
         )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_products_category ON products(category)")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS shop_cache (
+                query        TEXT PRIMARY KEY,       -- 무신사 검색어
+                product_json TEXT NOT NULL,          -- 상품 정보 JSON ('null' = 검색 결과 없음)
+                fetched_at   TEXT NOT NULL
+            )
+            """
+        )
         _seed_products(conn)
         # 예전 버전으로 만든 DB 파일이 있어도 동작하도록 부족한 컬럼을 보정
         cols = [r["name"] for r in conn.execute("PRAGMA table_info(looks)")]
@@ -143,6 +152,35 @@ def match_product(category, item_name):
             """,
             (category, item_name or ""),
         ).fetchone()
+
+
+# ───────── 무신사 상품 캐시 ─────────
+SHOP_CACHE_DAYS = 3       # 찾은 상품은 3일 동안 다시 쓰고 (가격·품절이 바뀔 수 있어서)
+SHOP_MISS_HOURS = 6       # 검색 결과가 없던 검색어는 6시간 뒤 다시 찾아봄
+
+
+def get_shop_cache(query):
+    """(캐시 있음 여부, 상품 dict 또는 None)"""
+    import json
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT product_json FROM shop_cache WHERE query = ? AND fetched_at > "
+            "CASE WHEN product_json = 'null' THEN datetime('now', ?) ELSE datetime('now', ?) END",
+            (query, f"-{SHOP_MISS_HOURS} hours", f"-{SHOP_CACHE_DAYS} days"),
+        ).fetchone()
+    if row is None:
+        return False, None
+    return True, json.loads(row["product_json"])
+
+
+def set_shop_cache(query, product):
+    import json
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO shop_cache (query, product_json, fetched_at) VALUES (?, ?, datetime('now')) "
+            "ON CONFLICT(query) DO UPDATE SET product_json = excluded.product_json, fetched_at = excluded.fetched_at",
+            (query, json.dumps(product, ensure_ascii=False)),
+        )
 
 
 # ───────── 사용자 ─────────

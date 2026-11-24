@@ -4,8 +4,15 @@ import json
 import os
 import re
 import secrets
+import sys
 from functools import wraps
 from urllib.parse import quote
+
+for _stream in (sys.stdout, sys.stderr):  # 콘솔 인코딩이 한글을 못 써도 print 때문에 서버가 죽지 않게
+    try:
+        _stream.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
 
 if os.name == "nt":  # 윈도우: OS 인증서 저장소 사용 (학교망/백신 인증서 문제 해결)
     try:
@@ -24,6 +31,7 @@ load_dotenv()  # .env 의 GEMINI_API_KEY 등을 환경변수로 읽기 (반드�
 import ai  # noqa: E402
 import db  # noqa: E402
 import limits  # noqa: E402
+import shop  # noqa: E402
 
 # 배포 환경 여부: Render 는 RENDER 환경변수를 자동으로 넣어 줍니다. 다른 곳에 배포하면 APP_ENV=production 을 직접 넣으세요.
 IS_PROD = bool(os.environ.get("RENDER")) or os.environ.get("APP_ENV") == "production"
@@ -228,15 +236,26 @@ PRODUCT_IMG_DIR = os.path.join(app.static_folder, "img", "products")
 
 
 def _products_for(result):
-    """추천 결과의 상의/하의/신발 이름을 DB 상품에 매핑. {칸: {name, color, photo}} (못 찾은 칸은 빠짐)."""
+    """추천 결과의 상의/하의/신발마다 보여줄 상품. {칸: dict}
+    1순위: 무신사 실제 상품 (AI 검색어로 검색) / 2순위: 카탈로그 매핑(대표색 일러스트) / 둘 다 없으면 칸이 빠짐."""
     out = {}
     if not result:
         return out
+    outfit = result.get("outfit", {})
+    queries = result.get("search_queries", {})
+    try:
+        real = shop.find_products({s: queries.get(s) or (outfit.get(s) or {}).get("name", "") for s in ("top", "bottom", "shoes")})
+    except Exception as e:  # noqa: BLE001  상품을 못 가져와도 추천 화면은 그대로 보여준다
+        print(f"[실제 상품 가져오기 실패] {type(e).__name__}: {e}")
+        real = {}
     for slot in ("top", "bottom", "shoes"):
-        name = (result.get("outfit", {}).get(slot) or {}).get("name", "")
+        if slot in real:
+            out[slot] = real[slot]
+            continue
+        name = (outfit.get(slot) or {}).get("name", "")
         try:
             row = db.match_product(slot, name)
-        except Exception as e:  # noqa: BLE001  상품 매핑이 실패해도 추천 화면은 그대로 보여준다
+        except Exception as e:  # noqa: BLE001
             print(f"[상품 매핑 실패] {type(e).__name__}: {e}")
             row = None
         if row is None:
@@ -247,8 +266,8 @@ def _products_for(result):
         elif image and os.path.isfile(os.path.join(PRODUCT_IMG_DIR, image)):
             photo = url_for("static", filename=f"img/products/{image}")
         else:
-            photo = ""  # 사진 파일이 아직 없으면 대표색 일러스트로 표시
-        out[slot] = {"name": row["name"], "color": row["color"], "photo": photo}
+            photo = ""
+        out[slot] = {"name": row["name"], "color": row["color"], "image": photo}
     return out
 
 
