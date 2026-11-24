@@ -570,5 +570,26 @@ def ensure_demo_account():
 ensure_demo_account()
 
 
+def ensure_admin_account():
+    """ADMIN_USERNAME + ADMIN_PASSWORD 환경변수가 있으면 관리자 계정을 만든다 (이미 있으면 비밀번호를 환경변수 값으로 맞춤).
+    Render 무료 플랜은 재배포 때 DB 가 초기화되므로, 서버가 켜질 때마다 관리자 계정이 다시 생긴다."""
+    password = os.environ.get("ADMIN_PASSWORD", "")
+    if not ADMIN_USERNAME or not password:
+        return
+    if not USERNAME_RE.match(ADMIN_USERNAME) or not (MIN_PASSWORD_LEN <= len(password) <= MAX_PASSWORD_LEN):
+        print(f"[관리자 계정] ADMIN_USERNAME(3~20자) 또는 ADMIN_PASSWORD({MIN_PASSWORD_LEN}자 이상) 형식이 올바르지 않아 건너뜀")
+        return
+    user = db.get_user_by_username(ADMIN_USERNAME)
+    if user is None:
+        db.create_user(ADMIN_USERNAME, generate_password_hash(password))
+        print(f"[관리자 계정] '{ADMIN_USERNAME}' 계정을 만들었어요.")
+    elif not check_password_hash(user["password_hash"], password):
+        db.set_password(user["id"], generate_password_hash(password))
+        print(f"[관리자 계정] '{ADMIN_USERNAME}' 비밀번호를 ADMIN_PASSWORD 값으로 바꿨어요.")
+
+
+ensure_admin_account()
+
+
 if __name__ == "__main__":
     app.run(debug=not IS_PROD)

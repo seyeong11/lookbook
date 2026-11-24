@@ -159,6 +159,11 @@ def create_user(username, password_hash):
         return None
 
 
+def set_password(user_id, password_hash):
+    with get_conn() as conn:
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user_id))
+
+
 def get_user(user_id):
     with get_conn() as conn:
         return conn.execute("SELECT id, username, created_at FROM users WHERE id = ?", (user_id,)).fetchone()
