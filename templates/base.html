@@ -19,19 +19,32 @@
         <span class="logo">TL</span>
         <span class="brand-text"><strong>Today's Lookbook</strong><small>AI FASHION STYLING LAB</small></span>
       </a>
-      <nav>
-        <a class="nav-pill {{ 'on' if request.endpoint in ('index', 'recommend') }}" href="{{ url_for('index') }}">스타일링 생성</a>
+      {# 메인 메뉴(영어) + 계정 메뉴(한국어). 관리자 메뉴는 계정 메뉴 안에서 관리자에게만 보인다 #}
+      {% set ep = request.endpoint or '' %}
+      <nav class="topnav" aria-label="메인 메뉴">
+        <a class="tn-link {{ 'on' if ep in ('index', 'recommend') }}" href="{{ url_for('index') }}" {% if ep in ('index', 'recommend') %}aria-current="page"{% endif %}>STYLING</a>
         {% if current_user %}
-          <a class="nav-link {{ 'on' if request.endpoint in ('saved', 'detail') }}" href="{{ url_for('saved') }}">나만의 룩북 <span class="count">{{ saved_count }}</span></a>
-          {% if is_admin %}<a class="nav-link {{ 'on' if request.endpoint and request.endpoint.startswith('admin') }}" href="{{ url_for('admin_dashboard') }}">관리자</a>{% endif %}
-          <a class="nav-link who {{ 'on' if request.endpoint == 'account' }}" href="{{ url_for('account') }}">{{ current_user.username }}님</a>
-          <form class="inline" method="post" action="{{ url_for('logout') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="nav-link plain">로그아웃</button>
-          </form>
+          <a class="tn-link {{ 'on' if ep in ('saved', 'detail') }}" href="{{ url_for('saved') }}" {% if ep in ('saved', 'detail') %}aria-current="page"{% endif %}>MY LOOKBOOK{% if saved_count %}<sup class="tn-count" aria-label="저장한 코디 {{ saved_count }}개">{{ saved_count }}</sup>{% endif %}</a>
+          <span class="tn-sep" aria-hidden="true"></span>
+          <details class="acct" id="acctMenu">
+            <summary class="acct-btn {{ 'on' if ep == 'account' or ep.startswith('admin') }}" aria-label="계정 메뉴">
+              <span class="acct-ava" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+              <span class="acct-name">{{ current_user.username }}</span>
+              <svg class="acct-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+            </summary>
+            <div class="acct-menu">
+              <a href="{{ url_for('account') }}" class="{{ 'on' if ep == 'account' }}">내 정보</a>
+              {% if is_admin %}<a href="{{ url_for('admin_dashboard') }}" class="{{ 'on' if ep.startswith('admin') }}">관리자</a>{% endif %}
+              <form method="post" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">로그아웃</button>
+              </form>
+            </div>
+          </details>
         {% else %}
-          <a class="nav-link {{ 'on' if request.endpoint == 'login' }}" href="{{ url_for('login') }}">로그인</a>
-          <a class="nav-link {{ 'on' if request.endpoint == 'register' }}" href="{{ url_for('register') }}">회원가입</a>
+          <span class="tn-sep" aria-hidden="true"></span>
+          <a class="tn-sub {{ 'on' if ep == 'login' }}" href="{{ url_for('login') }}">로그인</a>
+          <a class="tn-sub {{ 'on' if ep == 'register' }}" href="{{ url_for('register') }}">회원가입</a>
         {% endif %}
       </nav>
     </div>
@@ -81,6 +94,13 @@
       box.appendChild(el); wireToast(el);
     }
     document.querySelectorAll(".flash").forEach(wireToast);
+
+    // 계정 메뉴(details): 바깥 클릭 / Esc 로 닫기
+    var acct = document.getElementById("acctMenu");
+    if (acct) {
+      document.addEventListener("click", function (e) { if (acct.open && !acct.contains(e.target)) acct.open = false; });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && acct.open) { acct.open = false; acct.querySelector("summary").focus(); } });
+    }
 
     // 매거진형 머리글의 오늘 날짜 (보는 사람의 시간대 기준): 11.28 SAT
     document.querySelectorAll(".js-today").forEach(function (el) {

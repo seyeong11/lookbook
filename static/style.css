@@ -193,7 +193,6 @@ td small { color: var(--muted); }
 }
 
 /* 전체 화면 배경 장식 (카드와 글씨는 흰색 바탕이라 가려지지 않음) */
-body.bg-pattern { background-image: url("bg-pattern.svg"); background-size: 300px 300px; background-attachment: fixed; }
 body.bg-soft {
   background-image:
     radial-gradient(520px 420px at 6% 8%, rgba(240, 190, 170, .38), transparent 70%),
@@ -202,7 +201,6 @@ body.bg-soft {
     radial-gradient(520px 420px at 4% 92%, rgba(200, 212, 232, .34), transparent 70%);
   background-attachment: fixed;
 }
-@media (max-width: 520px) { body.bg-pattern { background-size: 220px 220px; } }
 
 /* 로그인/회원가입 사진 배경: 왼쪽 나무 벽 위에 폼 패널, 오른쪽에 옷걸이 사진이 보임 */
 body.bg-photo { background-color: var(--bg); }
@@ -510,4 +508,39 @@ table.subs td small { display: block; margin-top: 3px; color: var(--muted); font
 @media (prefers-reduced-motion: reduce) {
   .loading-spin, .loading-bar span, .loading-box { animation: none; }
   .loading-bar span { left: 0; width: 100%; opacity: .35; }
+}
+
+
+/* ===== 상단 메뉴: 메인(영어) + 계정 메뉴(한국어) ===== */
+.topnav { display: flex; align-items: center; gap: 4px; }
+.tn-link { position: relative; padding: 8px 12px; font-size: .8rem; font-weight: 700; letter-spacing: .12em; color: #8a8a8a; text-decoration: none; }
+.tn-link:hover { color: var(--ink); }
+.tn-link.on { color: var(--ink); }
+.tn-link.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 2px; background: var(--ink); }
+.tn-count { margin-left: 3px; font-size: .62rem; letter-spacing: 0; color: var(--ink); vertical-align: super; line-height: 0; }
+.tn-sep { width: 1px; height: 18px; background: var(--line); margin: 0 8px; }
+.tn-sub { padding: 8px 8px; font-size: .85rem; color: #666; text-decoration: none; }
+.tn-sub:hover, .tn-sub.on { color: var(--ink); font-weight: 700; }
+
+.acct { position: relative; }
+.acct-btn { list-style: none; display: flex; align-items: center; gap: 7px; padding: 5px 10px 5px 6px; border: 1px solid var(--line);
+  cursor: pointer; font-size: .85rem; user-select: none; }
+.acct-btn::-webkit-details-marker { display: none; }
+.acct-btn:hover, .acct[open] .acct-btn, .acct-btn.on { border-color: var(--ink); }
+.acct-ava { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: .7rem; font-weight: 700; display: grid; place-items: center; }
+.acct-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-chev { width: 12px; height: 12px; transition: transform .15s; }
+.acct[open] .acct-chev { transform: rotate(180deg); }
+.acct-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 150; min-width: 160px; background: #fff; border: 1px solid var(--line);
+  box-shadow: 0 12px 30px rgba(0,0,0,.12); padding: 4px 0; }
+.acct-menu a, .acct-menu button { display: block; width: 100%; padding: 10px 14px; border: 0; background: none; text-align: left;
+  font: inherit; font-size: .88rem; color: var(--ink); text-decoration: none; cursor: pointer; border-radius: 0; }
+.acct-menu a:hover, .acct-menu button:hover { background: #f5f5f5; }
+.acct-menu a.on { font-weight: 700; }
+.acct-menu form { margin: 0; border-top: 1px solid #f0f0f0; }
+.acct-menu button { color: #777; }
+@media (max-width: 640px) {
+  .tn-link { padding: 8px 8px; letter-spacing: .08em; }
+  .acct-name { display: none; }
+  .acct-btn { padding: 5px 7px 5px 5px; }
 }
