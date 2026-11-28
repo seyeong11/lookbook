@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Today's Lookbook{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}bg-photo bg-full{% endblock %}">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -22,8 +23,8 @@
         <a class="nav-pill {{ 'on' if request.endpoint in ('index', 'recommend') }}" href="{{ url_for('index') }}">스타일링 생성</a>
         {% if current_user %}
           <a class="nav-link {{ 'on' if request.endpoint in ('saved', 'detail') }}" href="{{ url_for('saved') }}">나만의 룩북 <span class="count">{{ saved_count }}</span></a>
-          {% if is_admin %}<a class="nav-link {{ 'on' if request.endpoint == 'admin_logs' }}" href="{{ url_for('admin_logs') }}">AI 기록</a>{% endif %}
-          <span class="who">{{ current_user.username }}님</span>
+          {% if is_admin %}<a class="nav-link {{ 'on' if request.endpoint and request.endpoint.startswith('admin') }}" href="{{ url_for('admin_dashboard') }}">관리자</a>{% endif %}
+          <a class="nav-link who {{ 'on' if request.endpoint == 'account' }}" href="{{ url_for('account') }}">{{ current_user.username }}님</a>
           <form class="inline" method="post" action="{{ url_for('logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="nav-link plain">로그아웃</button>
@@ -80,6 +81,12 @@
       box.appendChild(el); wireToast(el);
     }
     document.querySelectorAll(".flash").forEach(wireToast);
+
+    // 매거진형 머리글의 오늘 날짜 (보는 사람의 시간대 기준): 11.28 SAT
+    document.querySelectorAll(".js-today").forEach(function (el) {
+      var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+      el.textContent = p(d.getMonth() + 1) + "." + p(d.getDate()) + " " + ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][d.getDay()];
+    });
 
     // <form data-confirm="문구" data-confirm-yes="버튼 글자"> → 브라우저 기본 창 대신 모달
     var modal = document.getElementById("confirmModal"), pending = null;

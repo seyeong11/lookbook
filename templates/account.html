@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}내 정보 · Today's Lookbook{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block content %}
+<div class="narrow account">
+  <p class="kicker">MY ACCOUNT</p>
+  <h1>내 정보</h1>
+
+  <section class="card admin-box">
+    <ul class="rank">
+      <li><span>아이디</span><b>{{ current_user.username }}</b></li>
+      <li><span>가입일</span><b>{{ current_user.created_at }}</b></li>
+      <li><span>저장한 코디</span><b>{{ looks }}개</b></li>
+    </ul>
+  </section>
+
+  <section class="card admin-box">
+    <h3>비밀번호 변경</h3>
+    <form method="post" action="{{ url_for('account_password') }}" class="authform">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>현재 비밀번호<input type="password" name="current" autocomplete="current-password" required></label>
+      <label>새 비밀번호 <small>8자 이상</small><input type="password" name="new" autocomplete="new-password" minlength="8" maxlength="100" required></label>
+      <label>새 비밀번호 확인<input type="password" name="new2" autocomplete="new-password" minlength="8" maxlength="100" required></label>
+      <button type="submit" class="btn dark">비밀번호 바꾸기</button>
+    </form>
+  </section>
+
+  <section class="card admin-box">
+    <h3>회원 탈퇴</h3>
+    {% if admin_account %}
+      <p class="sub">관리자 계정은 탈퇴할 수 없어요. 관리자 아이디는 서버 환경변수(ADMIN_USERNAME)로 정해져요.</p>
+    {% else %}
+      <p class="sub">탈퇴하면 계정과 저장한 코디 {{ looks }}개가 바로 지워지고 되돌릴 수 없어요. 확인을 위해 비밀번호를 입력해 주세요.</p>
+      <form method="post" action="{{ url_for('account_delete') }}" class="authform" data-confirm="정말 탈퇴할까요? 계정과 저장한 코디가 모두 지워지고 되돌릴 수 없어요." data-confirm-yes="탈퇴">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit" class="danger">회원 탈퇴</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

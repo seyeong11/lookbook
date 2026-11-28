@@ -1,0 +1,7 @@
+{# 관리자 화면 공통 메뉴 #}
+<p class="kicker">ADMIN</p>
+<div class="admin-tabs" role="navigation" aria-label="관리자 메뉴">
+  {% for ep, label in [('admin_dashboard', '대시보드'), ('admin_users', '회원 관리'), ('admin_logs', 'AI 기록'), ('admin_settings', '서비스 설정')] %}
+  <a class="admin-tab {{ 'on' if request.endpoint == ep }}" href="{{ url_for(ep) }}">{{ label }}</a>
+  {% endfor %}
+</div>

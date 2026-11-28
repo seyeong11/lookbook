@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}AI 호출 기록 · Today's Lookbook{% endblock %}
+{% block body_class %}admin{% endblock %}
 {% block content %}
 <div class="logs">
-  <p class="kicker">ADMIN</p>
+  {% include "_admin_nav.html" %}
   <h1>AI 호출 기록</h1>
   <p class="sub">검증 기록용 자료예요. 비상(fallback)은 AI가 실패해서 예시 코디를 보여준 횟수예요.</p>
 

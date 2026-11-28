@@ -56,7 +56,7 @@ WEATHERS = [("맑음", "☀️"), ("흐림", "☁️"), ("비", "🌧️"), ("�
 TEMPS = ["쌀쌀함 (10~15°C)", "서늘함 (16~19°C)", "따뜻함 (20~25°C)", "무더움 (26°C+)", "영하·혹한 (<0°C)"]
 PURPOSES = [
     ("캠퍼스 일상", "🏫"), ("데이트·소개팅", "🌷"), ("발표·단정하게", "💼"),
-    ("카페·전시 외출", "☕"), ("도서관 원마일웨어", "📖"), ("운동·액티비티", "🏃"),
+    ("카페·전시 외출", "☕"), ("운동·액티비티", "🏃"),
 ]
 MOODS = [
     ("스트릿 & 고프코어", "⚡"), ("미니멀 & 클린", "◻️"),
@@ -65,6 +65,13 @@ MOODS = [
 MOOD_IMAGES = {
     "스트릿 & 고프코어": "mood-street.jpg", "미니멀 & 클린": "mood-minimal.jpg",
     "시티보이 & 아메카지": "mood-cityboy.jpg", "댄디 & 비즈니스 캐주얼": "mood-dandy.jpg",
+}
+# 결과 카드(매거진형) 머리 제목: 무드별 고정 문구. 앞부분은 진하게, 뒷부분은 회색 기울임으로 표시
+MOOD_TITLES = {
+    "스트릿 & 고프코어": {"label": "STREET", "lead": "크게 입고,", "tail": "편하게"},
+    "미니멀 & 클린": {"label": "MINIMAL", "lead": "기본만으로,", "tail": "깔끔하게"},
+    "시티보이 & 아메카지": {"label": "CITY BOY", "lead": "여유 있게,", "tail": "도시적으로"},
+    "댄디 & 비즈니스 캐주얼": {"label": "DANDY", "lead": "단정하게,", "tail": "딱딱하지 않게"},
 }
 BASICS = [
     "흰 티셔츠", "검정 티셔츠", "셔츠", "맨투맨", "후드티", "가디건",
@@ -143,6 +150,7 @@ def csrf_token():
 
 
 app.jinja_env.globals["csrf_token"] = csrf_token
+app.jinja_env.globals["mood_titles"] = MOOD_TITLES
 
 
 @app.context_processor
@@ -299,6 +307,31 @@ def _log_ai(form, weather_text, status, meta, result):
         return None
 
 
+MAX_PREV_LEN = 60  # 다시 추천할 때 함께 보내는 이전 아이템 이름 길이 제한
+
+
+def _reroll_from_request(src, main_item):
+    """'다른 코디 받기'(change=all) / '이 칸만 바꾸기'(change=top|bottom|shoes) 요청을 해석한다.
+    이전 아이템 이름이 하나라도 없거나, 메인 아이템이 든 칸을 바꾸려 하면 일반 추천으로 처리한다."""
+    change = src.get("change", "")
+    if change not in ("all", *ai.SLOT_NAMES):
+        return None, None
+    previous = {s: (src.get(f"prev_{s}") or "").strip()[:MAX_PREV_LEN] for s in ai.SLOT_NAMES}
+    if not all(previous.values()):
+        return None, None
+    if change in ai.SLOT_NAMES and previous[change] == main_item:
+        return None, None
+    return previous, change
+
+
+def _keep_slots(result, previous, change):
+    """한 칸만 바꾸기: AI가 다른 칸까지 바꿨더라도 나머지 두 칸은 이전 아이템으로 되돌린다."""
+    for slot in ai.SLOT_NAMES:
+        if slot != change and result["outfit"][slot]["name"] != previous[slot]:
+            result["outfit"][slot] = {"name": previous[slot], "reason": "이전 코디에서 그대로 유지했어요."}
+            result["search_queries"][slot] = previous[slot]
+
+
 # ───────── 코디 추천 / 저장 ─────────
 # 랜딩의 결과 예시: AI를 부르지 않고 비상용 예시 코디 + 카탈로그 일러스트로 보여준다
 LANDING_EXAMPLE = ("연청 와이드 데님", "미니멀 & 클린")
@@ -308,7 +341,9 @@ LANDING_EXAMPLE = ("연청 와이드 데님", "미니멀 & 클린")
 def home():
     example = ai.fallback(*LANDING_EXAMPLE)
     products = {s: p for s in ("top", "bottom", "shoes") if (p := _catalog_product(s, example["outfit"][s]["name"]))}
-    return render_template("landing.html", moods=MOODS, mood_images=MOOD_IMAGES, example=example, products=products, key_item=LANDING_EXAMPLE[0])
+    look = {"weather": "맑음 · 서늘함 (16~19°C)", "purpose": "캠퍼스 일상", "mood": LANDING_EXAMPLE[1],
+            "main_item": LANDING_EXAMPLE[0], "basics": []}
+    return render_template("landing.html", moods=MOODS, mood_images=MOOD_IMAGES, example=example, products=products, look=look)
 
 
 @app.route("/style")
@@ -335,9 +370,15 @@ def recommend():
         return _render_index(form, status=429)
 
     weather_text = _weather_text(form["weather"], form["temp"])
+    previous, change = _reroll_from_request(request.form, form["main_item"])
     meta = {}
     fallback_used = False
-    if not ai_daily.hit(GLOBAL_DAILY_CAP):
+    if db.get_setting("ai_enabled", "1") == "0":
+        # 관리자가 AI를 꺼 둠 (비상 모드 시연·점검용): Gemini 를 부르지 않고 예시 코디를 보여준다
+        meta = {"model": "", "ms": 0, "error": "관리자가 AI를 꺼 둠"}
+        result = ai.fallback(form["main_item"], form["mood"])
+        fallback_used = True
+    elif not ai_daily.hit(GLOBAL_DAILY_CAP):
         # 서버 전체 하루 AI 호출 상한에 도달: Gemini 를 부르지 않고 예시 코디로 대체 (비상 모드)
         meta = {"model": "", "ms": 0, "error": "서버 일일 AI 호출 상한 도달"}
         result = ai.fallback(form["main_item"], form["mood"])
@@ -345,11 +386,14 @@ def recommend():
     else:
         try:
             result = ai.recommend(weather_text, form["purpose"], form["mood"], form["main_item"], form["basics"], meta=meta,
-                                  height=int(form["height"]) if form["height"] else None, fit=form["fit"])
+                                  height=int(form["height"]) if form["height"] else None, fit=form["fit"],
+                                  previous=previous, change=change)
         except ai.AIError:
             # 비상 모드: AI가 막혀도 오류 화면 대신 입력에 맞춘 예시 코디를 보여준다 (저장은 막음)
             result = ai.fallback(form["main_item"], form["mood"])
             fallback_used = True
+    if change in ai.SLOT_NAMES:
+        _keep_slots(result, previous, change)
     log_id = _log_ai(form, weather_text, "fallback" if fallback_used else "ok", meta, result)
     if log_id and not fallback_used:  # 방금 받은 추천만 이 브라우저에서 평가할 수 있게 허용
         session["rate_ids"] = (session.get("rate_ids", []) + [log_id])[-MAX_RATABLE:]
@@ -430,11 +474,7 @@ def detail(look_id):
     row = db.get_look(look_id, g.user["id"])
     if row is None:
         abort(404)
-    result = json.loads(row["result_json"])
-    look = {
-        "weather": row["weather"], "purpose": row["purpose"], "mood": row["mood"],
-        "main_item": row["main_item"], "basics": [b for b in row["basics"].split(",") if b],
-    }
+    look, result = _look_view(row)
     return render_template("detail.html", look=look, result=result, row=row, products=_products_for(result))
 
 
@@ -444,6 +484,49 @@ def delete(look_id):
     db.delete_look(look_id, g.user["id"])
     flash("룩북에서 삭제했어요.", "ok")
     return redirect(url_for("saved"))
+
+
+# ───────── 코디 공유 링크 (로그인 없이 볼 수 있는 읽기 전용 페이지) ─────────
+SHARE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,32}$")
+
+
+def _look_view(row):
+    result = json.loads(row["result_json"])
+    look = {
+        "weather": row["weather"], "purpose": row["purpose"], "mood": row["mood"],
+        "main_item": row["main_item"], "basics": [b for b in row["basics"].split(",") if b],
+    }
+    return look, result
+
+
+@app.route("/saved/<int:look_id>/share", methods=["POST"])
+@login_required
+def share_look(look_id):
+    row = db.get_look(look_id, g.user["id"])
+    if row is None:
+        abort(404)
+    if not row["share_token"]:
+        db.set_share_token(look_id, g.user["id"], secrets.token_urlsafe(16))
+        flash("공유 링크를 만들었어요. 링크를 가진 사람은 로그인 없이 이 코디를 볼 수 있어요.", "ok")
+    return redirect(url_for("detail", look_id=look_id))
+
+
+@app.route("/saved/<int:look_id>/unshare", methods=["POST"])
+@login_required
+def unshare_look(look_id):
+    if not db.set_share_token(look_id, g.user["id"], None):
+        abort(404)
+    flash("공유를 껐어요. 이전 링크로는 더 이상 볼 수 없어요.", "ok")
+    return redirect(url_for("detail", look_id=look_id))
+
+
+@app.route("/s/<token>")
+def shared(token):
+    row = db.get_shared_look(token) if SHARE_TOKEN_RE.match(token) else None
+    if row is None:
+        abort(404)
+    look, result = _look_view(row)
+    return render_template("shared.html", look=look, result=result, row=row, products=_products_for(result))
 
 
 # ───────── 회원가입 / 로그인 / 로그아웃 ─────────
@@ -522,6 +605,73 @@ def login():
     return redirect(url_for("index"))
 
 
+# ───────── 내 정보: 비밀번호 변경 / 회원 탈퇴 ─────────
+def _check_current_password(password):
+    """현재 비밀번호 확인. 15분에 5번까지만 틀릴 수 있다. (맞음 여부, 잠금 남은 초)"""
+    key = f"pw-user:{g.user['id']}"
+    wait = limiter.retry_after(key, LOGIN_MAX_FAILS, LOGIN_WINDOW)
+    if wait:
+        return False, wait
+    user = db.get_user_by_username(g.user["username"])
+    if user and check_password_hash(user["password_hash"], password):
+        limiter.reset(key)
+        return True, 0
+    limiter.add(key)
+    return False, 0
+
+
+def _is_admin_account(user):
+    return bool(ADMIN_USERNAME and user["username"].lower() == ADMIN_USERNAME.lower())
+
+
+@app.route("/account")
+@login_required
+def account():
+    return render_template("account.html", looks=db.count_looks(g.user["id"]), admin_account=_is_admin_account(g.user))
+
+
+@app.route("/account/password", methods=["POST"])
+@login_required
+def account_password():
+    current = request.form.get("current") or ""
+    new = request.form.get("new") or ""
+    new2 = request.form.get("new2") or ""
+    ok, wait = _check_current_password(current)
+    if wait:
+        flash(f"비밀번호를 너무 많이 틀렸어요. {-(-wait // 60)}분 뒤에 다시 시도해 주세요.")
+    elif not ok:
+        flash("현재 비밀번호가 올바르지 않아요.")
+    elif not (MIN_PASSWORD_LEN <= len(new) <= MAX_PASSWORD_LEN):
+        flash(f"새 비밀번호는 {MIN_PASSWORD_LEN}자 이상으로 만들어 주세요.")
+    elif new != new2:
+        flash("새 비밀번호가 서로 달라요. 다시 입력해 주세요.")
+    elif new == current:
+        flash("지금 쓰는 비밀번호와 다른 비밀번호로 바꿔 주세요.")
+    else:
+        db.set_password(g.user["id"], generate_password_hash(new))
+        flash("비밀번호를 바꿨어요.", "ok")
+    return redirect(url_for("account"))
+
+
+@app.route("/account/delete", methods=["POST"])
+@login_required
+def account_delete():
+    if _is_admin_account(g.user):
+        flash("관리자 계정은 탈퇴할 수 없어요.")
+        return redirect(url_for("account"))
+    ok, wait = _check_current_password(request.form.get("password") or "")
+    if wait:
+        flash(f"비밀번호를 너무 많이 틀렸어요. {-(-wait // 60)}분 뒤에 다시 시도해 주세요.")
+        return redirect(url_for("account"))
+    if not ok:
+        flash("비밀번호가 올바르지 않아 탈퇴하지 않았어요.")
+        return redirect(url_for("account"))
+    db.delete_user(g.user["id"])
+    session.clear()
+    flash("탈퇴했어요. 저장한 코디도 모두 지웠어요. 그동안 이용해 주셔서 고마워요.", "ok")
+    return redirect(url_for("home"))
+
+
 @app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
@@ -555,6 +705,60 @@ def admin_logs_csv():
     body = "\ufeff" + out.getvalue()  # BOM: 엑셀에서 한글이 깨지지 않게
     return Response(body, mimetype="text/csv; charset=utf-8",
                     headers={"Content-Disposition": "attachment; filename=ai_logs.csv"})
+
+
+# ───────── 관리자: 대시보드 / 회원 관리 / 서비스 설정 ─────────
+@app.route("/admin")
+@admin_required
+def admin_dashboard():
+    return render_template("admin_dashboard.html", o=db.admin_overview(), ai_enabled=db.get_setting("ai_enabled", "1") == "1")
+
+
+@app.route("/admin/users")
+@admin_required
+def admin_users():
+    return render_template("admin_users.html", users=db.list_users_admin(), me=g.user["id"], admin_name=ADMIN_USERNAME)
+
+
+@app.route("/admin/users/<int:user_id>/delete", methods=["POST"])
+@admin_required
+def admin_delete_user(user_id):
+    target = db.get_user(user_id)
+    if target is None:
+        abort(404)
+    if target["id"] == g.user["id"] or (ADMIN_USERNAME and target["username"].lower() == ADMIN_USERNAME.lower()):
+        flash("관리자 계정은 삭제할 수 없어요.")
+        return redirect(url_for("admin_users"))
+    db.delete_user(user_id)
+    flash(f"{target['username']} 회원과 저장한 코디를 삭제했어요.", "ok")
+    return redirect(url_for("admin_users"))
+
+
+@app.route("/admin/settings")
+@admin_required
+def admin_settings():
+    return render_template(
+        "admin_settings.html", ai_enabled=db.get_setting("ai_enabled", "1") == "1", cache_count=db.shop_cache_count(),
+        daily_used=ai_daily.count(), daily_cap=GLOBAL_DAILY_CAP,
+        rate_per_min=RATE_PER_MIN, rate_per_day=RATE_PER_DAY,
+    )
+
+
+@app.route("/admin/settings/ai", methods=["POST"])
+@admin_required
+def admin_toggle_ai():
+    on = request.form.get("enabled") == "1"
+    db.set_setting("ai_enabled", "1" if on else "0")
+    flash("AI를 켰어요. 이제 Gemini가 코디를 만들어요." if on else "AI를 껐어요. 추천은 예시 코디(비상 모드)로 나와요.", "ok")
+    return redirect(url_for("admin_settings"))
+
+
+@app.route("/admin/settings/cache/clear", methods=["POST"])
+@admin_required
+def admin_clear_cache():
+    n = db.clear_shop_cache()
+    flash(f"상품 캐시 {n}건을 비웠어요. 다음 추천부터 무신사에서 새로 찾아요.", "ok")
+    return redirect(url_for("admin_settings"))
 
 
 # ───────── 오류 화면 ─────────

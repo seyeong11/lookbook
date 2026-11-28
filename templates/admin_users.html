@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}회원 관리 · Today's Lookbook{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block content %}
+<div class="logs">
+  {% include "_admin_nav.html" %}
+  <h1>회원 관리</h1>
+  <p class="sub">회원을 삭제하면 그 회원이 저장한 코디도 함께 지워져요. AI 호출 기록은 검증 자료라 남기고 회원 연결만 끊어요.</p>
+
+  {% if not users %}
+    <div class="card empty"><h3>아직 가입한 회원이 없어요</h3></div>
+  {% else %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>아이디</th><th>가입일</th><th>저장 코디</th><th>받은 추천</th><th>마지막 추천</th><th></th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        {% set admin_row = (u.id == me) or (admin_name and u.username|lower == admin_name|lower) %}
+        <tr>
+          <td><strong>{{ u.username }}</strong>{% if admin_row %} <span class="pill">관리자</span>{% endif %}</td>
+          <td>{{ u.created_at }}</td>
+          <td>{{ u.looks }}</td>
+          <td>{{ u.calls }}</td>
+          <td>{{ u.last_call or '-' }}</td>
+          <td>
+            {% if not admin_row %}
+            <form method="post" action="{{ url_for('admin_delete_user', user_id=u.id) }}" data-confirm="{{ u.username }} 회원을 삭제할까요? 저장한 코디도 함께 지워지고 되돌릴 수 없어요." data-confirm-yes="삭제">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="danger small">삭제</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

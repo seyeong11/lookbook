@@ -14,7 +14,8 @@
     <form class="card" method="post" action="{{ url_for('recommend') }}" id="lookForm">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <fieldset>
-        <legend>1. 날씨 &amp; 체감 기온</legend>
+        <legend>1. 날씨 &amp; 체감 기온 <button type="button" class="tag weather-btn" id="weatherBtn">📍 지금 날씨 불러오기</button></legend>
+        <p class="hint weather-msg" id="weatherMsg" role="status" hidden></p>
         <div class="tiles">
           {% for name, icon in weathers %}
           <label class="tile"><input type="radio" name="weather" value="{{ name }}" {{ 'checked' if form.weather == name }} required><span><i>{{ icon }}</i>{{ name }}</span></label>
@@ -103,7 +104,17 @@
         </div>
       </div>
       {% endif %}
-      {{ look_card(look, result, products or {}) }}
+      {{ look_card(look, result, products or {}, reroll=True) }}
+      <form id="rerollForm" method="post" action="{{ url_for('recommend') }}" hidden>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% for k in ['weather', 'temp', 'purpose', 'mood', 'main_item', 'height', 'fit'] %}<input type="hidden" name="{{ k }}" value="{{ form[k] }}">{% endfor %}
+        {% for b in form.basics %}<input type="hidden" name="basics" value="{{ b }}">{% endfor %}
+        {% for s in ['top', 'bottom', 'shoes'] %}<input type="hidden" name="prev_{{ s }}" value="{{ result.outfit[s].name }}">{% endfor %}
+      </form>
+      <div class="card reroll">
+        <button type="submit" form="rerollForm" name="change" value="all" class="btn">↻ 다른 코디 받기</button>
+        <p class="reroll-hint"><span aria-hidden="true">ⓘ</span> 입고 싶은 옷은 그대로 두고 나머지를 새로 골라요.</p>
+      </div>
       {% if log_id and not fallback_used %}
       <div class="rate" id="rate" data-log="{{ log_id }}" data-token="{{ csrf_token() }}" data-url="{{ url_for('feedback') }}">
         <p class="rate-title">이 추천은 어땠나요?</p>
@@ -142,10 +153,13 @@
         {% endif %}
       </div>
     {% else %}
-      <div class="card empty">
-        {% include "_wardrobe.html" %}
-        <h3>룩북이 준비되지 않았습니다</h3>
-        <p>좌측 폼에서 날씨와 TPO, 그리고 매치하고 싶은 메인 아이템을 입력한 후 <strong>'AI 맞춤 룩북 생성하기'</strong>를 눌러보세요.</p>
+      <div class="card mag mag-empty">
+        <header class="mag-head"><span>TODAY'S LOOKBOOK</span><span class="js-today"></span></header>
+        <p class="mag-cover">Your look<br><em>is coming.</em></p>
+        <p class="mag-summary">왼쪽에서 날씨와 일정, 입고 싶은 옷을 고르면 이 페이지가 오늘의 코디로 채워져요.</p>
+        <div class="mag-slots" aria-hidden="true">
+          <div><span>TOP</span>—</div><div><span>BOTTOM</span>—</div><div><span>SHOES</span>—</div>
+        </div>
       </div>
     {% endif %}
   </section>
@@ -160,6 +174,52 @@
   document.querySelectorAll('[data-fill]').forEach(function (el) {
     el.addEventListener('click', function () { input.value = el.dataset.fill; input.focus(); });
   });
+
+  // 지금 날씨 불러오기: 브라우저 위치 → Open-Meteo(키 없는 무료 날씨 API) → 날씨·체감 기온 자동 선택
+  var WEATHERS = {{ weathers|map(attribute=0)|list|tojson }};   // 맑음, 흐림, 비, 눈·한파
+  var TEMPS = {{ temps|tojson }};                                 // 쌀쌀함, 서늘함, 따뜻함, 무더움, 영하
+  function weatherIndex(code, t) {
+    if ([71, 73, 75, 77, 85, 86].indexOf(code) >= 0 || t < 0) return 3;              // 눈·한파
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return 2;  // 비
+    return code <= 1 ? 0 : 1;                                                          // 맑음 / 흐림
+  }
+  function tempIndex(t) { return t < 0 ? 4 : t < 16 ? 0 : t < 20 ? 1 : t < 26 ? 2 : 3; }
+  window.lookbookWeather = { weatherIndex: weatherIndex, tempIndex: tempIndex };
+  function pick(name, value) {
+    var el = Array.prototype.find.call(form.querySelectorAll('input[name="' + name + '"]'), function (i) { return i.value === value; });
+    if (el) el.checked = true;
+  }
+  var wBtn = document.getElementById('weatherBtn'), wMsg = document.getElementById('weatherMsg');
+  function wSay(text) { wMsg.textContent = text; wMsg.hidden = false; }
+  wBtn.addEventListener('click', function () {
+    if (!navigator.geolocation) { wSay('이 브라우저는 위치 정보를 지원하지 않아요. 직접 골라 주세요.'); return; }
+    wBtn.disabled = true; wSay('위치를 확인하는 중...');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + pos.coords.latitude.toFixed(2) +
+        '&longitude=' + pos.coords.longitude.toFixed(2) + '&current=apparent_temperature,weather_code&timezone=auto';
+      fetch(url).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (j) {
+        var t = j.current.apparent_temperature, code = j.current.weather_code;
+        pick('weather', WEATHERS[weatherIndex(code, t)]);
+        pick('temp', TEMPS[tempIndex(t)]);
+        wSay('지금 체감 ' + Math.round(t) + '°C · ' + WEATHERS[weatherIndex(code, t)] + '(으)로 맞췄어요.');
+      }).catch(function () { wSay('날씨를 불러오지 못했어요. 직접 골라 주세요.'); })
+        .finally(function () { wBtn.disabled = false; });
+    }, function () { wBtn.disabled = false; wSay('위치 권한이 없어서 날씨를 불러오지 못했어요. 직접 골라 주세요.'); },
+    { timeout: 10000, maximumAge: 600000 });
+  });
+
+  // 다른 코디 받기 / 이 칸만 바꾸기: 누른 버튼에 대기 문구 표시, 나머지 버튼은 잠금
+  var reroll = document.getElementById('rerollForm');
+  if (reroll) {
+    reroll.addEventListener('submit', function (e) {
+      document.querySelectorAll('[form="rerollForm"]').forEach(function (b) { b.disabled = true; });
+      if (e.submitter) {
+        var hidden = document.createElement('input');   // 잠근 버튼의 값은 전송되지 않으니 직접 넣어 줌
+        hidden.type = 'hidden'; hidden.name = 'change'; hidden.value = e.submitter.value; reroll.appendChild(hidden);
+        e.submitter.textContent = '다시 짜는 중...';
+      }
+    });
+  }
 
   // 중복 클릭 방지 + 대기 안내 (Gemini 응답에 몇 초 걸려요)
   form.addEventListener('submit', function () {

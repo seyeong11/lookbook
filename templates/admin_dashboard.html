@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}관리자 대시보드 · Today's Lookbook{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block content %}
+<div class="logs">
+  {% include "_admin_nav.html" %}
+  <div class="admin-head">
+    <h1>대시보드</h1>
+    <a class="ai-badge {{ 'on' if ai_enabled else 'off' }}" href="{{ url_for('admin_settings') }}">AI {{ '켜짐' if ai_enabled else '꺼짐 · 비상 모드' }}</a>
+  </div>
+
+  <div class="stats">
+    <div class="card stat"><span>회원</span><strong>{{ o.users }}</strong></div>
+    <div class="card stat"><span>저장된 코디</span><strong>{{ o.looks }}</strong></div>
+    <div class="card stat"><span>전체 추천</span><strong>{{ o.total }}</strong></div>
+    <div class="card stat"><span>오늘 추천</span><strong>{{ o.today }}</strong></div>
+    <div class="card stat"><span>AI 성공률</span><strong>{% if o.ok_rate is not none %}{{ o.ok_rate }}%{% else %}-{% endif %}</strong><small>{{ o.ok }} / {{ o.total }}</small></div>
+  </div>
+
+  <section class="card admin-box">
+    <h3>최근 7일 추천 수</h3>
+    <div class="bars" role="img" aria-label="최근 7일 일별 추천 수">
+      {% for d in o.daily %}
+      <div class="bar-col">
+        <span class="bar-n">{{ d.n }}</span>
+        <div class="bar-track"><div class="bar" style="height: {{ d.pct }}%"></div></div>
+        <span class="bar-day">{{ d.day }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="admin-grid">
+    {% for title, rows in [('많이 고른 무드', o.moods), ('많이 고른 외출 목적', o.purposes), ('많이 입력된 메인 아이템', o.top_items)] %}
+    <section class="card admin-box">
+      <h3>{{ title }}</h3>
+      {% if rows %}
+      <ol class="rank">
+        {% for r in rows %}<li><span>{{ r.name }}</span><b>{{ r.n }}회</b></li>{% endfor %}
+      </ol>
+      {% else %}<p class="sub">아직 기록이 없어요.</p>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

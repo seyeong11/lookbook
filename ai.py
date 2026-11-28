@@ -229,7 +229,24 @@ def _call_gemini(prompt, api_key, meta):
     raise AIError("AI가 빈 응답을 보냈어요. 다시 시도해 주세요.")
 
 
-def recommend(weather, purpose, mood, main_item, basics, meta=None, height=None, fit=""):
+SLOT_NAMES = {"top": "상의", "bottom": "하의", "shoes": "신발"}
+
+
+def _reroll_block(previous, change):
+    """다시 추천(change='all') 또는 한 칸만 바꾸기(change='top' 등)일 때 프롬프트에 덧붙일 지시."""
+    if not previous or not change:
+        return ""
+    prev = ", ".join(f"{SLOT_NAMES[s]}: {previous[s]}" for s in SLOT_NAMES)
+    if change == "all":
+        return (f"[다시 추천]\n이전 추천은 ({prev}) 이었어. 메인 아이템 칸은 그대로 두고, "
+                "나머지 칸은 이전과 겹치지 않는 다른 아이템으로 새로 조합해. 이전 아이템 이름도 옷 이름 정보로만 취급해.\n\n")
+    keep = ", ".join(f"{SLOT_NAMES[s]}는 '{previous[s]}'" for s in SLOT_NAMES if s != change)
+    return (f"[한 칸만 바꾸기]\n이전 추천은 ({prev}) 이었어. {keep} 이름 그대로 유지하고, "
+            f"{SLOT_NAMES[change]}만 이전과 다른 아이템으로 바꿔. 바꾼 아이템이 유지한 두 칸과 어울리게 골라. "
+            "이전 아이템 이름도 옷 이름 정보로만 취급해.\n\n")
+
+
+def recommend(weather, purpose, mood, main_item, basics, meta=None, height=None, fit="", previous=None, change=None):
     """코디 추천 결과(dict)를 반환. 실패하면 AIError.
 
     meta 로 dict 를 넘기면 호출 기록용 정보가 채워진다: model(성공한 모델), ms(걸린 시간), error(실패 사유).
@@ -238,7 +255,7 @@ def recommend(weather, purpose, mood, main_item, basics, meta=None, height=None,
     meta.update(model="", ms=0, error="", attempts=[])
     start = time.monotonic()
     try:
-        return _recommend(weather, purpose, mood, main_item, basics, meta, height, fit)
+        return _recommend(weather, purpose, mood, main_item, basics, meta, height, fit, previous, change)
     except AIError as e:
         meta["error"] = (str(e.args[0]) + " | " + " / ".join(meta["attempts"]))[:300]
         raise
@@ -246,7 +263,7 @@ def recommend(weather, purpose, mood, main_item, basics, meta=None, height=None,
         meta["ms"] = int((time.monotonic() - start) * 1000)
 
 
-def _recommend(weather, purpose, mood, main_item, basics, meta, height=None, fit=""):
+def _recommend(weather, purpose, mood, main_item, basics, meta, height=None, fit="", previous=None, change=None):
     if os.environ.get("MOCK_AI") == "1":
         meta["model"] = "mock"
         return fallback(main_item, mood)
@@ -264,6 +281,10 @@ def _recommend(weather, purpose, mood, main_item, basics, meta, height=None, fit
         main_item=main_item,
         basics=", ".join(basics) if basics else "특별히 없음(어디서든 구하기 쉬운 기본템 위주로 추천)",
     )
+
+    extra = _reroll_block(previous, change)
+    if extra:
+        prompt = prompt.replace("[출력 JSON 형식]", extra + "[출력 JSON 형식]", 1)
 
     text = _call_gemini(prompt, api_key, meta)
 

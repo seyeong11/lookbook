@@ -3,6 +3,7 @@
 users : 회원 (비밀번호는 해시로만 저장)
 looks : 저장한 코디 한 건 = 입력값 + Gemini 결과(JSON 문자열), user_id 로 주인 구분
 ai_logs: AI 호출 기록 (성공/비상모드, 모델, 걸린 시간, 오류) -> 제출용 검증 기록 자료
+settings: 관리자 설정 (AI 켜기/끄기 등)
 products / product_keywords: 상품 카탈로그. AI 추천 아이템 이름을 SQL 로 상품에 매핑 (catalog.py)
 """
 import os
@@ -102,6 +103,14 @@ def init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS settings (
+                key   TEXT PRIMARY KEY,                -- 관리자 설정 (예: ai_enabled = '1' / '0')
+                value TEXT NOT NULL
+            )
+            """
+        )
         _seed_products(conn)
         # 예전 버전으로 만든 DB 파일이 있어도 동작하도록 부족한 컬럼을 보정
         cols = [r["name"] for r in conn.execute("PRAGMA table_info(looks)")]
@@ -109,6 +118,9 @@ def init_db():
             conn.execute("ALTER TABLE looks ADD COLUMN mood TEXT NOT NULL DEFAULT ''")
         if "user_id" not in cols:
             conn.execute("ALTER TABLE looks ADD COLUMN user_id INTEGER")
+        if "share_token" not in cols:  # 공유 링크용 무작위 토큰 (NULL = 공유 안 함)
+            conn.execute("ALTER TABLE looks ADD COLUMN share_token TEXT")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_looks_share ON looks(share_token) WHERE share_token IS NOT NULL")
         log_cols = [r["name"] for r in conn.execute("PRAGMA table_info(ai_logs)")]
         if "rating" not in log_cols:
             conn.execute("ALTER TABLE ai_logs ADD COLUMN rating INTEGER NOT NULL DEFAULT 0")
@@ -238,6 +250,19 @@ def get_look(look_id, user_id):
         return conn.execute("SELECT * FROM looks WHERE id = ? AND user_id = ?", (look_id, user_id)).fetchone()
 
 
+def set_share_token(look_id, user_id, token):
+    """내 코디의 공유 토큰을 설정(token=None 이면 공유 끄기). 내 코디가 맞아 반영됐으면 True."""
+    with get_conn() as conn:
+        return conn.execute(
+            "UPDATE looks SET share_token = ? WHERE id = ? AND user_id = ?", (token, look_id, user_id)
+        ).rowcount == 1
+
+
+def get_shared_look(token):
+    with get_conn() as conn:
+        return conn.execute("SELECT * FROM looks WHERE share_token = ?", (token,)).fetchone()
+
+
 def delete_look(look_id, user_id):
     with get_conn() as conn:
         conn.execute("DELETE FROM looks WHERE id = ? AND user_id = ?", (look_id, user_id))
@@ -297,3 +322,92 @@ def ai_log_stats():
         "satisfaction": round(up * 100 / rated, 1) if rated else None,
         "models": [dict(m) for m in models], "reasons": [dict(r) for r in reasons],
     }
+
+
+# ───────── 관리자: 설정 ─────────
+def get_setting(key, default=""):
+    with get_conn() as conn:
+        row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else default
+
+
+def set_setting(key, value):
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, str(value)),
+        )
+
+
+def shop_cache_count():
+    with get_conn() as conn:
+        return conn.execute("SELECT COUNT(*) FROM shop_cache").fetchone()[0]
+
+
+def clear_shop_cache():
+    """무신사 상품 캐시를 모두 지우고 지운 개수를 반환한다."""
+    with get_conn() as conn:
+        return conn.execute("DELETE FROM shop_cache").rowcount
+
+
+# ───────── 관리자: 대시보드 ─────────
+def admin_overview(days=7):
+    """서비스 현황: 회원·저장·추천 수, 최근 며칠 일별 추천 수, 인기 무드/목적/메인 아이템."""
+    from datetime import timedelta
+    today = datetime.now().date()
+    day_keys = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
+    with get_conn() as conn:
+        users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        looks = conn.execute("SELECT COUNT(*) FROM looks").fetchone()[0]
+        total, ok = conn.execute(
+            "SELECT COUNT(*), COALESCE(SUM(status = 'ok'), 0) FROM ai_logs"
+        ).fetchone()
+        today_n = conn.execute(
+            "SELECT COUNT(*) FROM ai_logs WHERE substr(created_at, 1, 10) = ?", (day_keys[-1],)
+        ).fetchone()[0]
+        rows = conn.execute(
+            "SELECT substr(created_at, 1, 10) AS d, COUNT(*) AS n, COALESCE(SUM(status = 'ok'), 0) AS ok "
+            "FROM ai_logs WHERE substr(created_at, 1, 10) >= ? GROUP BY d",
+            (day_keys[0],),
+        ).fetchall()
+
+        def top(column, limit):
+            return [dict(r) for r in conn.execute(
+                f"SELECT {column} AS name, COUNT(*) AS n FROM ai_logs WHERE {column} != '' "
+                f"GROUP BY {column} ORDER BY n DESC, name LIMIT ?", (limit,)
+            )]
+
+        moods, purposes, items = top("mood", 3), top("purpose", 3), top("main_item", 5)
+    by_day = {r["d"]: r for r in rows}
+    daily = [{"day": d[5:].replace("-", "/"), "n": by_day[d]["n"] if d in by_day else 0,
+              "ok": by_day[d]["ok"] if d in by_day else 0} for d in day_keys]
+    peak = max([x["n"] for x in daily] + [1])
+    for x in daily:
+        x["pct"] = round(x["n"] * 100 / peak)
+    return {
+        "users": users, "looks": looks, "total": total, "ok": ok, "today": today_n,
+        "ok_rate": round(ok * 100 / total, 1) if total else None,
+        "daily": daily, "moods": moods, "purposes": purposes, "top_items": items,
+    }
+
+
+# ───────── 관리자: 회원 관리 ─────────
+def list_users_admin():
+    """회원 목록: 가입일, 저장한 코디 수, 받은 추천 수, 마지막 추천 시각."""
+    with get_conn() as conn:
+        return conn.execute(
+            "SELECT u.id, u.username, u.created_at, "
+            "(SELECT COUNT(*) FROM looks l WHERE l.user_id = u.id) AS looks, "
+            "(SELECT COUNT(*) FROM ai_logs a WHERE a.user_id = u.id) AS calls, "
+            "(SELECT MAX(created_at) FROM ai_logs a WHERE a.user_id = u.id) AS last_call "
+            "FROM users u ORDER BY u.id DESC"
+        ).fetchall()
+
+
+def delete_user(user_id):
+    """회원과 그 회원의 저장 코디를 지운다. AI 호출 기록은 검증 자료라 남기고 회원 연결만 끊는다.
+    지웠으면 True."""
+    with get_conn() as conn:
+        conn.execute("DELETE FROM looks WHERE user_id = ?", (user_id,))
+        conn.execute("UPDATE ai_logs SET user_id = NULL WHERE user_id = ?", (user_id,))
+        return conn.execute("DELETE FROM users WHERE id = ?", (user_id,)).rowcount == 1

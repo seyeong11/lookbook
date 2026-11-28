@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_look.html" import look_card %}
 {% block body_class %}landing{% endblock %}
 {% block content %}
 <section class="land-hero">
@@ -32,23 +33,9 @@
 </section>
 
 <section class="land-sec">
-  <p class="kicker">EXAMPLE · KEY ITEM {{ key_item }}</p>
-  <div class="card land-example">
-    <div class="pieces">
-    {% for key, label in [('top', '상의'), ('bottom', '하의'), ('shoes', '신발')] %}
-    {% set prod = products.get(key) %}
-    <div class="piece">
-      <div class="piece-img{% if prod and prod.image %} has-photo{% endif %}">
-        {% if prod and prod.image %}<img src="{{ prod.image }}" alt="{{ prod.name }}" loading="lazy">
-        {% elif prod %}<svg class="ic filled" aria-hidden="true" style="--c: {{ prod.color }}"><use href="#i-{{ key }}"/></svg>
-        {% else %}<svg class="ic" aria-hidden="true"><use href="#i-{{ key }}"/></svg>{% endif %}
-        <span class="tag solid">{{ label }}</span>
-      </div>
-      <strong>{{ example.outfit[key].name }}</strong>
-      <p>{{ example.outfit[key].reason }}</p>
-    </div>
-    {% endfor %}
-    </div>
+  <p class="kicker">EXAMPLE · 이런 결과를 받아요</p>
+  <div class="land-example">
+    {{ look_card(look, example, products, stamp='EXAMPLE', compact=True) }}
   </div>
 </section>
 

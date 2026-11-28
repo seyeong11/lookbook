@@ -104,3 +104,8 @@ class DailyCounter:
                 return False
             self._n += 1
             return True
+
+    def count(self):
+        """오늘 사용한 횟수 (관리자 화면 표시용)."""
+        with self._lock:
+            return self._n if self._day == _today() else 0

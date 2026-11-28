@@ -1,16 +1,24 @@
-{# 결과 카드 (추천 직후 화면과 보관함 상세 화면에서 같이 사용) #}
-{% macro look_card(look, result, products={}) %}
-<article class="card look">
-  <div class="pills">
-    <span class="pill">{{ look.weather }}</span>
-    <span class="pill">{{ look.purpose }}</span>
-    {% if look.mood %}<span class="pill">{{ look.mood }}</span>{% endif %}
-  </div>
-  <p class="kicker">KEY ITEM · {{ look.main_item }}</p>
-  {% if result.summary %}<h3 class="look-title">{{ result.summary }}</h3>{% endif %}
+{# 결과 카드 (추천 직후 화면, 보관함 상세, 공유 화면에서 같이 사용) — 매거진형
+   stamp: 머리글 오른쪽 날짜. 비우면 브라우저가 오늘 날짜를 채운다(.js-today)
+   compact: 메인화면 예시용. 머리글·제목·상품 3칸만 보여주고 이유·팁·대체 아이템·용어 풀이는 뺀다 #}
+{% macro look_card(look, result, products={}, reroll=False, stamp=None, compact=False) %}
+{% set mt = mood_titles.get(look.mood) %}
+<article class="card look mag{% if compact %} compact{% endif %}">
+  <header class="mag-head">
+    <span>TODAY'S LOOKBOOK{% if mt %} · {{ mt.label }}{% endif %}</span>
+    <span>{% if stamp %}{{ stamp }}{% else %}<span class="js-today"></span>{% endif %}</span>
+  </header>
+  <p class="mag-meta">{{ look.weather }} · {{ look.purpose }}{% if look.mood %} · {{ look.mood }}{% endif %}</p>
+  <p class="mag-kicker">KEY ITEM — {{ look.main_item }}</p>
+  {% if mt %}
+  <h3 class="mag-title">{{ mt.lead }} <em>{{ mt.tail }}</em></h3>
+  {% if result.summary %}<p class="mag-summary">{{ result.summary }}</p>{% endif %}
+  {% elif result.summary %}
+  <h3 class="mag-title small">{{ result.summary }}</h3>
+  {% endif %}
 
   <div class="pieces">
-  {% for key, label in [('top', '상의'), ('bottom', '하의'), ('shoes', '신발')] %}
+  {% for key, label, en in [('top', '상의', 'TOP'), ('bottom', '하의', 'BOTTOM'), ('shoes', '신발', 'SHOES')] %}
   {% set part = result.outfit[key] %}
   {% set prod = products.get(key) %}
   <div class="piece">
@@ -24,44 +32,68 @@
       {% else %}
       <svg class="ic" aria-hidden="true"><use href="#i-{{ key }}"/></svg>
       {% endif %}
-      <span class="tag solid">{{ label }}</span>
+      {% if part.name == look.main_item %}<span class="my-pick">MY PICK</span>{% endif %}
     </div>
-    {% if prod and prod.url %}
+    <p class="cap">0{{ loop.index }} · {{ en }} <span class="sr-only">({{ label }})</span></p>
+    <strong class="piece-name">{{ part.name }}</strong>
+    {% if compact %}
+    {% elif prod and prod.url %}
     <a class="prod" href="{{ prod.url }}" target="_blank" rel="noopener">
       <span class="prod-brand">{{ prod.brand }}</span>
       <span class="prod-title">{{ prod.name }}</span>
       {% if prod.price %}<span class="prod-price">{{ "{:,}".format(prod.price) }}원 · {{ prod.source }} ↗</span>{% endif %}
     </a>
     {% elif prod %}<p class="prod-name">비슷한 상품 · {{ prod.name }}</p>{% endif %}
-    <strong>{{ part.name }}</strong>
-    {% if part.reason %}<p>{{ part.reason }}</p>{% endif %}
+    {% if part.reason and not compact %}<p class="piece-reason">{{ part.reason }}</p>{% endif %}
+    {% if reroll and part.name != look.main_item %}
+    <button type="submit" form="rerollForm" name="change" value="{{ key }}" class="swap">↻ {{ label }}만 다시</button>
+    {% endif %}
+    {% if not compact %}
     <div class="links">
       <a target="_blank" rel="noopener" href="https://search.naver.com/search.naver?where=image&query={{ result.search_queries[key]|urlq }}">네이버 사진 ↗</a>
       <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q={{ result.search_queries[key]|urlq }}">구글 사진 ↗</a>
     </div>
+    {% endif %}
   </div>
   {% endfor %}
   </div>
 
+  {% if not compact %}
   {% if result.fit_tips %}
-  <h4>핏 연출 팁</h4>
-  <ul>{% for t in result.fit_tips %}<li>{{ t }}</li>{% endfor %}</ul>
+  <section class="stylist-note">
+    <p class="mag-label">STYLIST'S NOTE · 핏 연출 팁</p>
+    <p class="note-quote">“{{ result.fit_tips[0] }}”</p>
+    {% for t in result.fit_tips[1:] %}<p class="note-more">+ {{ t }}</p>{% endfor %}
+  </section>
   {% endif %}
 
   {% if result.substitutes %}
-  <h4>없다면 이걸로 대체하세요</h4>
-  <ul>
-    {% for s in result.substitutes %}
-    <li><strong>{{ s.item }}</strong> 대신 <strong>{{ s.alternative }}</strong> — {{ s.reason }}</li>
-    {% endfor %}
-  </ul>
+  {% set reasons = result.substitutes|map(attribute='reason')|reject('equalto', '')|unique|list %}
+  <section class="mag-sec">
+    <p class="mag-label">SUBSTITUTES · 없다면 이걸로</p>
+    <table class="subs">
+      <thead><tr><th scope="col">추천 아이템</th><th scope="col">집에 있다면 이걸로</th></tr></thead>
+      <tbody>
+        {% for s in result.substitutes %}
+        <tr>
+          <td>{{ s.item }}</td>
+          <td><b>{{ s.alternative }}</b>{% if reasons|length > 1 and s.reason %}<small>{{ s.reason }}</small>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if reasons|length == 1 %}<p class="subs-note">{{ reasons[0] }}</p>{% endif %}
+  </section>
   {% endif %}
 
   {% if result.terms %}
-  <h4>용어 쉬운 풀이</h4>
-  <dl>
-    {% for t in result.terms %}<dt>{{ t.term }}</dt><dd>{{ t.easy }}</dd>{% endfor %}
-  </dl>
+  <section class="mag-sec">
+    <p class="mag-label">WORDS · 용어 쉬운 풀이</p>
+    {% for t in result.terms %}
+    <p class="term"><b>{{ t.term }}</b> — {{ t.easy }}</p>
+    {% endfor %}
+  </section>
+  {% endif %}
   {% endif %}
 </article>
 {% endmacro %}

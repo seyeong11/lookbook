@@ -154,13 +154,94 @@ r = adm.get("/admin/logs.csv")
 check(23, "관리자는 AI 호출 기록을 CSV 로 내려받을 수 있다", r.status_code == 200 and "fallback" in r.get_data(as_text=True))
 check(24, "CSV 에서 수식 실행을 막는다 (=,+,-,@ 앞에 ')", appmod._csv_safe("=1+1") == "'=1+1")
 
-# 7. 요청 횟수 제한
+# 7. 관리자 콘솔
+check(25, "관리자는 대시보드·회원 관리·서비스 설정을 볼 수 있다",
+      all(adm.get(u).status_code == 200 for u in ("/admin", "/admin/users", "/admin/settings")))
+check(26, "관리자가 아니면 관리자 화면이 보이지 않는다 (404)",
+      all(a.get(u).status_code == 404 for u in ("/admin", "/admin/users", "/admin/settings")))
+tok_adm = token(adm, "/admin/settings")
+adm.post("/admin/settings/ai", data={"csrf_token": tok_adm, "enabled": "0"})
+html = c.post("/recommend", data=form(tok)).get_data(as_text=True)
+off_ok = appmod.db.get_setting("ai_enabled") == "0" and "AI가 지금 바빠서" in html and 'id="rate"' not in html
+adm.post("/admin/settings/ai", data={"csrf_token": tok_adm, "enabled": "1"})
+html = c.post("/recommend", data=form(tok)).get_data(as_text=True)
+check(27, "관리자가 AI를 끄면 예시 코디(비상 모드)가 나오고, 켜면 다시 정상 추천된다",
+      off_ok and "AI가 지금 바빠서" not in html and 'id="rate"' in html and appmod.db.get_setting("ai_enabled") == "1")
+r = a.post("/admin/settings/ai", data={"csrf_token": tok_a, "enabled": "0"})
+check(28, "관리자가 아니면 AI 설정을 바꿀 수 없다", r.status_code == 404 and appmod.db.get_setting("ai_enabled") == "1")
+victim = appmod.db.get_user_by_username("verify_a")
+adm.post(f"/admin/users/{victim['id']}/delete", data={"csrf_token": tok_adm})
+gone = appmod.db.get_user_by_username("verify_a") is None and appmod.db.count_looks(victim["id"]) == 0
+logs_kept = any(l["main_item"] for l in appmod.db.list_ai_logs(50))
+check(29, "회원을 삭제하면 저장 코디도 지워지고, AI 기록은 남는다", gone and logs_kept)
+admin_row = appmod.db.get_user_by_username("admin_verify")
+adm.post(f"/admin/users/{admin_row['id']}/delete", data={"csrf_token": tok_adm})
+check(30, "관리자 계정은 삭제할 수 없다", appmod.db.get_user_by_username("admin_verify") is not None)
+appmod.db.set_shop_cache("검증용 검색어", None)
+adm.post("/admin/settings/cache/clear", data={"csrf_token": tok_adm})
+check(31, "관리자가 상품 캐시를 비울 수 있다", appmod.db.shop_cache_count() == 0)
+
+# 8. 사용자 기능: 날씨 자동 입력 / 다시 추천 / 내 정보 / 공유 링크
+html = c.get("/style").get_data(as_text=True)
+check(32, "입력 화면에 '지금 날씨 불러오기' 버튼과 자동 입력 기능이 있다",
+      'id="weatherBtn"' in html and "api.open-meteo.com" in html)
+html = c.post("/recommend", data=form(tok)).get_data(as_text=True)
+check(33, "결과 화면에 '다른 코디 받기'와 '이 칸만 바꾸기'가 나오고, 메인 아이템 칸은 바꾸기 버튼이 없다",
+      'name="change" value="all"' in html and 'name="change" value="top"' in html
+      and 'name="change" value="shoes"' in html and 'name="change" value="bottom"' not in html)
+prev = {"prev_top": "검증용 셔츠", "prev_bottom": "연청 와이드 데님", "prev_shoes": "검증용 운동화"}
+html = c.post("/recommend", data=form(tok, change="top", **prev)).get_data(as_text=True)
+check(34, "한 칸만 바꾸면 나머지 두 칸은 이전 아이템 그대로 유지된다",
+      "검증용 운동화" in html and "연청 와이드 데님" in html)
+html = c.post("/recommend", data=form(tok, change="bottom", **prev)).get_data(as_text=True)
+check(35, "메인 아이템이 든 칸은 바꾸기 요청이 와도 일반 추천으로 처리한다", "검증용 운동화" not in html)
+r1 = c.post("/recommend", data=form(tok, change="hack", **prev))
+r2 = c.post("/recommend", data=form(tok, change="top", prev_top="", prev_bottom="x", prev_shoes="y"))
+check(36, "바꾸기 값이 이상하거나 이전 아이템이 비어 있으면 일반 추천으로 처리한다",
+      r1.status_code == 200 and r2.status_code == 200 and "검증용 운동화" not in r1.get_data(as_text=True))
+
+u = client()
+signup(u, "verify_c")
+tok_u = token(u, "/account")
+u.post("/account/password", data={"csrf_token": tok_u, "current": "틀린-비밀번호", "new": "verify-pass-2", "new2": "verify-pass-2"})
+still_old = appmod.check_password_hash(appmod.db.get_user_by_username("verify_c")["password_hash"], "verify-pass-1")
+u.post("/account/password", data={"csrf_token": tok_u, "current": "verify-pass-1", "new": "verify-pass-2", "new2": "verify-pass-2"})
+now_new = appmod.check_password_hash(appmod.db.get_user_by_username("verify_c")["password_hash"], "verify-pass-2")
+check(37, "현재 비밀번호가 맞아야 비밀번호를 바꿀 수 있다", still_old and now_new)
+u.post("/account/delete", data={"csrf_token": tok_u, "password": "틀린-비밀번호"})
+kept = appmod.db.get_user_by_username("verify_c") is not None
+u.post("/account/delete", data={"csrf_token": tok_u, "password": "verify-pass-2"})
+gone = appmod.db.get_user_by_username("verify_c") is None
+logged_out = u.get("/account").status_code == 302
+check(38, "비밀번호를 확인한 뒤에만 탈퇴되고, 탈퇴하면 로그아웃된다", kept and gone and logged_out)
+adm.post("/account/delete", data={"csrf_token": token(adm, "/account"), "password": "admin-verify-pw"})
+check(39, "관리자 계정은 회원 탈퇴할 수 없다", appmod.db.get_user_by_username("admin_verify") is not None)
+
+tok_b = token(b)
+r = b.post("/save", data=form(tok_b, result_json=res))
+b_look = int(r.headers["Location"].rstrip("/").split("/")[-1])
+b.post(f"/saved/{b_look}/share", data={"csrf_token": tok_b})
+share_token = appmod.db.get_look(b_look, appmod.db.get_user_by_username("verify_b")["id"])["share_token"]
+anon = client()
+page = anon.get(f"/s/{share_token}") if share_token else None
+check(40, "공유 링크는 로그인 없이 열리고, 공유한 사람의 아이디는 보이지 않는다",
+      page is not None and page.status_code == 200 and "연청 와이드 데님" in page.get_data(as_text=True)
+      and "verify_b" not in page.get_data(as_text=True))
+other = client()
+signup(other, "verify_d")
+r = other.post(f"/saved/{b_look}/share", data={"csrf_token": token(other)})
+check(41, "다른 사람의 코디로는 공유 링크를 만들 수 없다 (404)", r.status_code == 404)
+b.post(f"/saved/{b_look}/unshare", data={"csrf_token": tok_b})
+check(42, "공유를 끄면 이전 링크로는 볼 수 없다 (404)",
+      anon.get(f"/s/{share_token}").status_code == 404 and anon.get("/s/짧은토큰").status_code == 404)
+
+# 9. 요청 횟수 제한
 appmod.RATE_PER_MIN = 2
 appmod.limiter = appmod.limits.Limiter()
 d = client()
 tok_d = token(d)
 codes = [d.post("/recommend", data=form(tok_d)).status_code for _ in range(3)]
-check(25, "같은 IP 가 1분에 너무 많이 요청하면 막는다 (429)", codes == [200, 200, 429], str(codes))
+check(43, "같은 IP 가 1분에 너무 많이 요청하면 막는다 (429)", codes == [200, 200, 429], str(codes))
 
 # 결과 출력
 for no, title, ok, detail in results:
