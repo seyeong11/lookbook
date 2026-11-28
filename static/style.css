@@ -490,3 +490,24 @@ table.subs td small { display: block; margin-top: 3px; color: var(--muted); font
 @media (max-width: 700px) { .land-example .mag.compact .pieces { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
 
 @media (max-width: 700px) { .land-example .piece p.cap { display: block; } }
+
+
+/* 코디 생성 중 팝업 */
+.loading-overlay { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 20px;
+  background: rgba(12, 12, 12, .55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.loading-overlay[hidden] { display: none; }
+.loading-box { width: min(340px, 100%); background: #fff; padding: 28px 26px 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.3);
+  animation: toast-in .25s ease; }
+.loading-spin { width: 34px; height: 34px; margin: 0 auto 14px; border: 3px solid var(--line); border-top-color: var(--ink); border-radius: 50%;
+  animation: spin 1s linear infinite; }
+.loading-title { margin: 0 0 4px; font-size: 1.05rem; font-weight: 800; }
+.loading-step { margin: 0 0 16px; font-size: .88rem; color: #555; min-height: 1.4em; }
+.loading-bar { position: relative; height: 3px; background: #eee; overflow: hidden; }
+.loading-bar span { position: absolute; top: 0; bottom: 0; width: 40%; background: var(--ink); animation: slide 1.4s ease-in-out infinite; }
+.loading-note { margin: 12px 0 0; font-size: .78rem; color: var(--muted); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes slide { from { left: -40%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-spin, .loading-bar span, .loading-box { animation: none; }
+  .loading-bar span { left: 0; width: 100%; opacity: .35; }
+}
