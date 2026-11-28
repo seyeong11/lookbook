@@ -28,7 +28,7 @@
   <section class="card admin-box">
     <h3>회원 탈퇴</h3>
     {% if admin_account %}
-      <p class="sub">관리자 계정은 탈퇴할 수 없어요. 관리자 아이디는 서버 환경변수(ADMIN_USERNAME)로 정해져요.</p>
+      <p class="sub">관리자 계정은 탈퇴할 수 없어요.</p>
     {% else %}
       <p class="sub">탈퇴하면 계정과 저장한 코디 {{ looks }}개가 바로 지워지고 되돌릴 수 없어요. 확인을 위해 비밀번호를 입력해 주세요.</p>
       <form method="post" action="{{ url_for('account_delete') }}" class="authform" data-confirm="정말 탈퇴할까요? 계정과 저장한 코디가 모두 지워지고 되돌릴 수 없어요." data-confirm-yes="탈퇴">
