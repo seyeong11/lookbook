@@ -2,6 +2,8 @@
 
 날씨, 외출 목적, 입고 싶은 옷 하나를 입력하면 Gemini가 쉬운 말로 코디를 추천해 주는 Flask 웹서비스.
 
+- 배포 주소: https://lookbook-1-kyct.onrender.com/
+
 ## 실행 (로컬)
 ```
 python -m venv venv
