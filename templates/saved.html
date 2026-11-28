@@ -1,23 +1,46 @@
 {% extends "base.html" %}
+{% block title %}나만의 룩북 · Today's Lookbook{% endblock %}
+{% block body_class %}admin{% endblock %}
 {% block content %}
-<div class="narrow">
+<div class="lookbook">
   <p class="kicker">MY LOOKBOOK</p>
-  <h1>나만의 룩북</h1>
+  <div class="lb-head">
+    <h1>나만의 룩북</h1>
+    <span>저장한 코디 {{ items|length }}개</span>
+  </div>
+
   {% if not items %}
-    <div class="card empty">
-      <div class="empty-icon">🗂️</div>
-      <h3>아직 저장한 코디가 없어요</h3>
-      <p>마음에 드는 코디를 저장해 보세요.</p>
-      <a class="btn dark" href="{{ url_for('index') }}">코디 받으러 가기</a>
+    <div class="card mag mag-empty lb-empty">
+      <header class="mag-head"><span>MY LOOKBOOK</span><span>0 LOOKS</span></header>
+      <p class="mag-cover">Nothing saved<br><em>yet.</em></p>
+      <p class="mag-summary">마음에 드는 코디를 받으면 ‘나만의 룩북에 저장’을 눌러 여기에 모아 보세요.</p>
+      <a class="btn dark" href="{{ url_for('index') }}">코디 받으러 가기 →</a>
     </div>
   {% else %}
-    <ul class="list">
+    <ul class="lb-grid">
       {% for it in items %}
-      <li class="card">
-        <a href="{{ url_for('detail', look_id=it.row.id) }}">
-          <p class="meta">{{ it.row.created_at }} · {{ it.row.weather }} · {{ it.row.purpose }}</p>
-          <strong>{{ it.row.main_item }}</strong>
-          {% if it.summary %}<p>{{ it.summary }}</p>{% endif %}
+      {% set mt = mood_titles.get(it.row.mood) %}
+      <li>
+        <a class="lb-card" href="{{ url_for('detail', look_id=it.row.id) }}">
+          <div class="lb-top">
+            <span>{{ mt.label if mt else 'LOOK' }}</span>
+            <span>{{ it.row.created_at[5:10]|replace('-', '.') }}</span>
+          </div>
+          <div class="lb-thumbs">
+            {% for key in ['top', 'bottom', 'shoes'] %}
+            {% set p = it.thumbs.get(key) %}
+            <div class="lb-thumb">
+              {% if p and p.image %}<img src="{{ p.image }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+              {% elif p %}<svg class="ic filled" aria-hidden="true" style="--c: {{ p.color }}"><use href="#i-{{ key }}"/></svg>
+              {% else %}<svg class="ic" aria-hidden="true"><use href="#i-{{ key }}"/></svg>{% endif %}
+              {% if it.result and it.result.outfit[key].name == it.row.main_item %}<span class="my-pick">MY PICK</span>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <p class="lb-title">
+            {% if mt %}{{ mt.lead }} <span>{{ mt.tail }}</span>{% else %}{{ it.summary or it.row.main_item }}{% endif %}
+          </p>
+          <p class="lb-meta">{{ it.row.main_item }} · {{ it.row.purpose }} · {{ it.row.weather.split(' · ')[0] }}</p>
         </a>
       </li>
       {% endfor %}

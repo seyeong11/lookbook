@@ -374,6 +374,11 @@ def _landing_products(example):
     return products
 
 
+@app.route("/favicon.ico")
+def favicon():
+    return redirect(url_for("static", filename="favicon.svg"), code=301)
+
+
 @app.route("/")
 def home():
     example = ai.fallback(*LANDING_EXAMPLE)
@@ -499,11 +504,27 @@ def saved():
     items = []
     for row in db.list_looks(g.user["id"]):
         try:
-            summary = json.loads(row["result_json"]).get("summary", "")
+            result = json.loads(row["result_json"])
         except ValueError:
-            summary = ""
-        items.append({"row": row, "summary": summary})
+            result = None
+        items.append({"row": row, "summary": (result or {}).get("summary", ""), "result": result,
+                      "thumbs": _cached_thumbs(result) if result else {}})
     return render_template("saved.html", items=items)
+
+
+def _cached_thumbs(result):
+    """룩북 목록 썸네일: 캐시에 있는 무신사 사진만 쓰고(목록이 느려지지 않게), 없으면 카탈로그 일러스트."""
+    thumbs = {}
+    for s in ("top", "bottom", "shoes"):
+        name = result["outfit"][s]["name"]
+        try:
+            prod = shop.cached_product(result.get("search_queries", {}).get(s) or name)
+        except Exception:  # noqa: BLE001
+            prod = None
+        prod = prod or _catalog_product(s, name)
+        if prod:
+            thumbs[s] = prod
+    return thumbs
 
 
 @app.route("/saved/<int:look_id>")
