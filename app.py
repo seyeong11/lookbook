@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 import sys
+import threading
 from functools import wraps
 from urllib.parse import quote
 
@@ -335,12 +336,49 @@ def _keep_slots(result, previous, change):
 # ───────── 코디 추천 / 저장 ─────────
 # 랜딩의 결과 예시: AI를 부르지 않고 비상용 예시 코디 + 카탈로그 일러스트로 보여준다
 LANDING_EXAMPLE = ("연청 와이드 데님", "미니멀 & 클린")
+LANDING_QUERIES = {"top": "화이트 옥스포드 셔츠", "bottom": "연청 와이드 데님 팬츠", "shoes": "화이트 스니커즈"}
+
+
+_landing_warming = threading.Event()  # 메인화면 예시 상품을 뒤에서 찾는 중인지
+
+
+def _warm_landing_products(queries):
+    try:
+        shop.find_products(queries)  # 찾은 결과는 shop_cache 에 저장되어 다음 접속부터 바로 쓰인다
+    except Exception as e:  # noqa: BLE001
+        print(f"[메인 예시 상품 가져오기 실패] {type(e).__name__}: {e}")
+    finally:
+        _landing_warming.clear()
+
+
+def _landing_products(example):
+    """메인화면 예시의 상품 사진: 캐시에 있는 무신사 상품만 바로 쓰고(접속을 기다리지 않음),
+    없는 칸은 일러스트로 보여주면서 뒤에서 무신사를 검색해 캐시에 채워 둔다."""
+    queries = example["search_queries"]
+    products, missing = {}, {}
+    for s in ("top", "bottom", "shoes"):
+        try:
+            prod = shop.cached_product(queries[s])
+        except Exception:  # noqa: BLE001
+            prod = None
+        if prod:
+            products[s] = prod
+        else:
+            missing[s] = queries[s]
+            fallback = _catalog_product(s, example["outfit"][s]["name"])
+            if fallback:
+                products[s] = fallback
+    if missing and not _landing_warming.is_set():
+        _landing_warming.set()
+        threading.Thread(target=_warm_landing_products, args=(missing,), daemon=True).start()
+    return products
 
 
 @app.route("/")
 def home():
     example = ai.fallback(*LANDING_EXAMPLE)
-    products = {s: p for s in ("top", "bottom", "shoes") if (p := _catalog_product(s, example["outfit"][s]["name"]))}
+    example["search_queries"].update(LANDING_QUERIES)  # 예시 사진이 아이템과 잘 맞도록 검색어를 직접 지정
+    products = _landing_products(example)
     look = {"weather": "맑음 · 서늘함 (16~19°C)", "purpose": "캠퍼스 일상", "mood": LANDING_EXAMPLE[1],
             "main_item": LANDING_EXAMPLE[0], "basics": []}
     return render_template("landing.html", moods=MOODS, mood_images=MOOD_IMAGES, example=example, products=products, look=look)

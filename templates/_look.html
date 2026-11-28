@@ -24,9 +24,9 @@
   <div class="piece">
     <div class="piece-img{% if prod and prod.image %} has-photo{% endif %}">
       {% if prod and prod.image %}
-        {% if prod.url %}<a href="{{ prod.url }}" target="_blank" rel="noopener" aria-label="{{ prod.source }}에서 {{ prod.name }} 보기">{% endif %}
+        {% if prod.url and not compact %}<a href="{{ prod.url }}" target="_blank" rel="noopener" aria-label="{{ prod.source }}에서 {{ prod.name }} 보기">{% endif %}
         <img src="{{ prod.image }}" alt="{{ prod.name }}" loading="lazy" referrerpolicy="no-referrer">
-        {% if prod.url %}</a>{% endif %}
+        {% if prod.url and not compact %}</a>{% endif %}
       {% elif prod %}
       <svg class="ic filled" aria-hidden="true" style="--c: {{ prod.color }}"><use href="#i-{{ key }}"/></svg>
       {% else %}

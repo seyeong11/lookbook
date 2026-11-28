@@ -106,6 +106,15 @@ def find_product(query):
     return None
 
 
+def cached_product(query):
+    """캐시에 이미 있는 상품만 돌려준다 (무신사에 접속하지 않아서 바로 끝남). 없으면 None."""
+    for cand in _candidates((query or "").strip()[:60]):
+        hit, product = db.get_shop_cache(cand)
+        if hit and product:
+            return product
+    return None
+
+
 def find_products(queries):
     """{칸: 검색어} → {칸: 상품}. 세 칸을 동시에 가져와서 기다리는 시간을 줄인다."""
     items = [(slot, q) for slot, q in queries.items() if q]
