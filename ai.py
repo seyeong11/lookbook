@@ -29,7 +29,7 @@ PROMPT_TEMPLATE = """너는 패션을 잘 모르는 초보자에게 코디를 �
 
 [규칙]
 1. 반드시 아래 [출력 JSON 형식]만 출력해. 다른 설명, 마크다운, 코드블록은 쓰지 마.
-2. 모든 문장은 한국어 반말로, 친구한테 말하듯 쉬운 말로 써. (예: "~해", "~야", "~거든") 존댓말(~요, ~니다)은 쓰지 마.
+2. 모든 문장은 한국어 존댓말(해요체)로, 초보자에게 설명하듯 쉬운 말로 써. (예: "~해요", "~이에요", "~거든요") 반말이나 딱딱한 "~습니다"체는 쓰지 마.
 3. 패션 전문 용어(예: 오버핏, 톤온톤, 실루엣, 레이어드, 와이드 등)를 쓰면 반드시 terms 배열에 쉬운 풀이를 넣어.
 4. 먼저 메인 아이템이 상의/하의/신발 중 무엇인지 판단해서, 그 아이템을 해당 칸(top/bottom/shoes)에 그대로 넣어. (예: 바지면 bottom, 후드티면 top, 운동화면 shoes)
    나머지 두 칸은 메인 아이템과 실루엣(상의가 크면 하의는 슬림하게 등)과 색이 어울리게 새로 추천해. 메인 아이템을 다른 칸에 넣거나 같은 아이템을 두 칸에 중복해서 쓰지 마.
@@ -75,17 +75,17 @@ def _s(value, default=""):
 def _normalize(data):
     """Gemini가 준 JSON을 화면이 기대하는 모양으로 정리. 필수값이 없으면 AIError."""
     if not isinstance(data, dict):
-        raise AIError("AI 응답 형식이 이상해. 다시 해 줘.")
+        raise AIError("AI 응답 형식이 이상해요. 다시 해 주세요.")
 
     outfit = data.get("outfit")
     if not isinstance(outfit, dict):
-        raise AIError("AI가 코디를 못 만들었어. 다시 해 줘.")
+        raise AIError("AI가 코디를 만들지 못했어요. 다시 해 주세요.")
 
     clean_outfit = {}
     for key in ("top", "bottom", "shoes"):
         part = outfit.get(key)
         if not isinstance(part, dict) or not _s(part.get("name")):
-            raise AIError("AI 응답에 상의/하의/신발이 빠져 있어. 다시 해 줘.")
+            raise AIError("AI 응답에 상의/하의/신발이 빠져 있어요. 다시 해 주세요.")
         clean_outfit[key] = {"name": _s(part.get("name")), "reason": _s(part.get("reason"))}
 
     queries = data.get("search_queries") if isinstance(data.get("search_queries"), dict) else {}
@@ -116,32 +116,32 @@ _SHOES_WORDS = ("신발", "운동화", "스니커", "로퍼", "부츠", "샌들"
 # 메인 아이템이 들어가는 칸은 사용자의 아이템으로 바꾸고, 나머지 두 칸만 아래 예시를 씁니다.
 _FALLBACK = {
     "street": {
-        "top": ("오버사이즈 그래픽 후드티", "크게 입는 후드티라 편하고, 스트릿 느낌도 확 살아."),
-        "bottom": ("카고 조거 팬츠", "주머니가 많고 밑단이 좁아져서 활동하기 편해."),
-        "shoes": ("두툼한 밑창 운동화", "밑창이 두꺼워서 키도 커 보이고 전체 분위기를 잡아 줘."),
-        "tips": ["위가 크면 아래는 밑단 좁은 바지로 맞춰. 그래야 균형이 맞아.", "바지 밑단 한 번 접어서 신발 보이게 하면 덜 답답해 보여."],
-        "terms": [{"term": "오버사이즈", "easy": "내 사이즈보다 한두 치수 크게 입어서 여유 있게 떨어지는 옷이야."}],
+        "top": ("오버사이즈 그래픽 후드티", "크게 입는 후드티라 편하고, 스트릿 느낌도 확 살아요."),
+        "bottom": ("카고 조거 팬츠", "주머니가 많고 밑단이 좁아져서 활동하기 편해요."),
+        "shoes": ("두툼한 밑창 운동화", "밑창이 두꺼워서 키도 커 보이고 전체 분위기를 잡아 줘요."),
+        "tips": ["위가 크면 아래는 밑단이 좁은 바지로 맞춰 주세요. 그래야 균형이 맞아요.", "바지 밑단을 한 번 접어서 신발이 보이게 하면 덜 답답해 보여요."],
+        "terms": [{"term": "오버사이즈", "easy": "원래 사이즈보다 한두 치수 크게 입어서 여유 있게 떨어지는 옷이에요."}],
     },
     "minimal": {
-        "top": ("무지 흰 셔츠", "무늬가 없어서 깔끔하고 어떤 하의랑도 잘 어울려."),
-        "bottom": ("검정 슬랙스", "정장 느낌 나는 얇은 바지라 단정해 보여."),
-        "shoes": ("깨끗한 흰 운동화", "색이 단순해서 전체 코디를 가볍게 마무리해 줘."),
-        "tips": ["색은 흰색, 검정, 회색 안에서만 고르면 실패 안 해.", "셔츠 맨 위 단추 하나 풀면 덜 딱딱해 보여."],
-        "terms": [{"term": "슬랙스", "easy": "정장 바지처럼 얇고 반듯하게 떨어지는 바지야."}],
+        "top": ("무지 흰 셔츠", "무늬가 없어서 깔끔하고 어떤 하의와도 잘 어울려요."),
+        "bottom": ("검정 슬랙스", "정장 느낌 나는 얇은 바지라 단정해 보여요."),
+        "shoes": ("깨끗한 흰 운동화", "색이 단순해서 전체 코디를 가볍게 마무리해 줘요."),
+        "tips": ["색은 흰색, 검정, 회색 안에서만 고르면 실패하지 않아요.", "셔츠 맨 위 단추 하나 풀면 덜 딱딱해 보여요."],
+        "terms": [{"term": "슬랙스", "easy": "정장 바지처럼 얇고 반듯하게 떨어지는 바지예요."}],
     },
     "cityboy": {
-        "top": ("크림색 맨투맨", "색이 부드러워서 편하고 따뜻한 느낌이 나."),
-        "bottom": ("연청 스트레이트 청바지", "일자로 곧게 떨어지는 청바지라 맨투맨이랑 편하게 어울려."),
-        "shoes": ("캔버스 스니커즈", "천으로 된 가벼운 운동화라 캐주얼한 느낌이 완성돼."),
-        "tips": ["맨투맨 앞쪽만 바지에 살짝 넣으면 다리가 길어 보여.", "소매 한 번 걷으면 손목이 보여서 가벼워 보여."],
-        "terms": [{"term": "스트레이트", "easy": "허벅지부터 밑단까지 폭이 거의 같은 일자 모양이야."}],
+        "top": ("크림색 맨투맨", "색이 부드러워서 편하고 따뜻한 느낌이 나요."),
+        "bottom": ("연청 스트레이트 청바지", "일자로 곧게 떨어지는 청바지라 맨투맨과 편하게 어울려요."),
+        "shoes": ("캔버스 스니커즈", "천으로 된 가벼운 운동화라 캐주얼한 느낌이 완성돼요."),
+        "tips": ["맨투맨 앞쪽만 바지에 살짝 넣으면 다리가 길어 보여요.", "소매를 한 번 걷으면 손목이 보여서 가벼워 보여요."],
+        "terms": [{"term": "스트레이트", "easy": "허벅지부터 밑단까지 폭이 거의 같은 일자 모양이에요."}],
     },
     "dandy": {
-        "top": ("옥스퍼드 셔츠", "두께감 있는 면 셔츠라 단정한데 딱딱하진 않아."),
-        "bottom": ("베이지 치노 팬츠", "얇은 면바지라 셔츠랑 같이 입으면 깔끔해."),
-        "shoes": ("로퍼", "끈 없는 단정한 구두라 격식 있는 자리에도 잘 어울려."),
-        "tips": ["셔츠 소매가 손목뼈에 닿는 길이면 단정해 보여.", "벨트랑 신발 색을 맞추면 훨씬 정돈돼 보여."],
-        "terms": [{"term": "치노 팬츠", "easy": "면으로 만든 얇고 단정한 바지야. 청바지보다 깔끔한 느낌이야."}],
+        "top": ("옥스퍼드 셔츠", "두께감 있는 면 셔츠라 단정한데 딱딱하진 않아요."),
+        "bottom": ("베이지 치노 팬츠", "얇은 면바지라 셔츠와 같이 입으면 깔끔해요."),
+        "shoes": ("로퍼", "끈 없는 단정한 구두라 격식 있는 자리에도 잘 어울려요."),
+        "tips": ["셔츠 소매가 손목뼈에 닿는 길이면 단정해 보여요.", "벨트와 신발 색을 맞추면 훨씬 정돈돼 보여요."],
+        "terms": [{"term": "치노 팬츠", "easy": "면으로 만든 얇고 단정한 바지예요. 청바지보다 깔끔한 느낌이에요."}],
     },
 }
 _FALLBACK_ALT = {"top": "집에 있는 무지 티셔츠나 셔츠", "bottom": "어두운 청바지나 단색 바지", "shoes": "깨끗한 운동화"}
@@ -177,16 +177,16 @@ def fallback(main_item, mood):
     outfit, queries, substitutes = {}, {}, []
     for slot in ("top", "bottom", "shoes"):
         if slot == main_slot:
-            outfit[slot] = {"name": main_item, "reason": "오늘 입고 싶은 옷이라 그대로 중심에 뒀어."}
+            outfit[slot] = {"name": main_item, "reason": "오늘 입고 싶은 옷이라 그대로 중심에 뒀어요."}
             queries[slot] = f"{main_item} 코디"
         else:
             name, reason = data[slot]
             outfit[slot] = {"name": name, "reason": reason}
             queries[slot] = name
             substitutes.append({"item": name, "alternative": _FALLBACK_ALT[slot],
-                                "reason": "없으면 이걸로도 비슷한 느낌 낼 수 있어."})
+                                "reason": "없으면 이걸로도 비슷한 느낌을 낼 수 있어요."})
     return _normalize({
-        "summary": f"{main_item}{_eul_reul(main_item)} 중심으로 {mood} 분위기를 살린 기본 예시 코디야.",
+        "summary": f"{main_item}{_eul_reul(main_item)} 중심으로 {mood} 분위기를 살린 기본 예시 코디예요.",
         "outfit": outfit,
         "fit_tips": data["tips"],
         "terms": data["terms"],
@@ -206,7 +206,7 @@ def _call_gemini(prompt, api_key, meta):
     except Exception as e:
         print(f"[Gemini 준비 실패] {type(e).__name__}: {e}")
         meta["attempts"].append(f"준비 실패 {type(e).__name__}")
-        raise AIError("AI 응답을 못 받았어. 잠깐 뒤에 다시 해 줘.") from e
+        raise AIError("AI 응답을 받지 못했어요. 잠시 뒤에 다시 해 주세요.") from e
 
     # 모델이 혼잡(503)하거나 시간 초과(504)일 때 목록의 다음 모델로 자동 전환
     last_error = None
@@ -225,8 +225,8 @@ def _call_gemini(prompt, api_key, meta):
             print(f"[Gemini 호출 실패] 모델={model_name} {type(e).__name__}: {e}")
 
     if last_error is not None:
-        raise AIError("AI 응답을 못 받았어. 잠깐 뒤에 다시 해 줘.") from last_error
-    raise AIError("AI가 빈 응답을 보냈어. 다시 해 줘.")
+        raise AIError("AI 응답을 받지 못했어요. 잠시 뒤에 다시 해 주세요.") from last_error
+    raise AIError("AI가 빈 응답을 보냈어요. 다시 해 주세요.")
 
 
 SLOT_NAMES = {"top": "상의", "bottom": "하의", "shoes": "신발"}
@@ -270,7 +270,7 @@ def _recommend(weather, purpose, mood, main_item, basics, meta, height=None, fit
 
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
-        raise AIError("서버에 AI 키가 설정 안 돼 있어. 관리자한테 물어봐 줘.")
+        raise AIError("서버에 AI 키가 설정돼 있지 않아요. 관리자에게 문의해 주세요.")
 
     prompt = PROMPT_TEMPLATE.format(
         weather=weather,
@@ -293,6 +293,6 @@ def _recommend(weather, purpose, mood, main_item, basics, meta, height=None, fit
     except json.JSONDecodeError as e:
         print(f"[JSON 파싱 실패] {text[:200]}")
         meta["attempts"].append("JSON 파싱 실패")
-        raise AIError("AI 응답을 해석 못 했어. 다시 해 줘.") from e
+        raise AIError("AI 응답을 해석하지 못했어요. 다시 해 주세요.") from e
 
     return _normalize(data)
