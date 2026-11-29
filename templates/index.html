@@ -3,8 +3,8 @@
 {% block content %}
 <section class="hero">
   <div class="hero-in">
-    <h1>오늘 무엇을 입을까요?</h1>
-    <p>오늘 날씨와 일정, 그리고 꼭 입고 싶은 옷 하나만 알려 주세요. 어울리는 상의·하의·신발은 AI가 골라 드릴게요.</p>
+    <h1>오늘 뭐 입지?</h1>
+    <p>날씨랑 일정, 꼭 입고 싶은 옷 하나만 알려 줘. 어울리는 상의·하의·신발은 골라 줄게.</p>
   </div>
 </section>
 <div class="split">
@@ -14,7 +14,7 @@
     <form class="card" method="post" action="{{ url_for('recommend') }}" id="lookForm">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <fieldset>
-        <legend>1. 날씨 &amp; 체감 기온 <button type="button" class="tag weather-btn" id="weatherBtn">📍 지금 날씨 불러오기</button></legend>
+        <legend>1. 날씨랑 체감 기온 <button type="button" class="tag weather-btn" id="weatherBtn">📍 지금 날씨 불러오기</button></legend>
         <p class="hint weather-msg" id="weatherMsg" role="status" hidden></p>
         <div class="tiles">
           {% for name, icon in weathers %}
@@ -57,7 +57,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>5. 키 &amp; 선호 핏 <small>선택 · 저장되지 않아요</small></legend>
+        <legend>5. 키 &amp; 선호 핏 <small>선택 · 저장 안 돼</small></legend>
         <div class="height-row">
           <input type="number" id="height" name="height" inputmode="numeric" min="130" max="210" placeholder="키 (cm)" value="{{ form.height }}">
           <span>cm</span>
@@ -68,11 +68,11 @@
           <label class="chip"><input type="radio" name="fit" value="{{ f }}" {{ 'checked' if form.fit == f }}><span>{{ f }}</span></label>
           {% endfor %}
         </div>
-        <p class="hint">입력한 키는 추천을 만들 때만 쓰이고, 보관함이나 기록에는 남지 않아요. 몸무게는 받지 않아요.</p>
+        <p class="hint">키는 추천 만들 때만 쓰고, 보관함이나 기록엔 안 남아. 몸무게는 안 받아.</p>
       </fieldset>
 
       <details class="basics" {{ 'open' if form.basics }}>
-        <summary>6. 집에 있는 기본템 <small>(선택 · 있는 것만 체크하면 대체 아이템을 알려드려요)</small></summary>
+        <summary>6. 집에 있는 기본템 <small>(선택 · 있는 것만 체크하면 대신 입을 옷도 알려 줄게)</small></summary>
         <div class="chips">
           {% for b in basics %}
           <label class="chip"><input type="checkbox" name="basics" value="{{ b }}" {{ 'checked' if b in form.basics }}><span>{{ b }}</span></label>
@@ -80,12 +80,12 @@
         </div>
       </details>
 
-      <button type="submit" class="cta" id="submitBtn">✦ AI 맞춤 룩북 생성하기</button>
+      <button type="submit" class="cta" id="submitBtn">코디 보기</button>
     </form>
 
     <div class="note">
-      <strong>💡 이렇게 도와드려요</strong>
-      <p>어려운 패션 용어는 쉬운 말로 풀어 드리고, 없는 옷은 집에 있는 기본템으로 대체하는 방법까지 알려드려요.</p>
+      <strong>💡 이렇게 도와줄게</strong>
+      <p>어려운 패션 용어는 쉬운 말로 풀어 주고, 없는 옷은 집에 있는 기본템으로 대신하는 방법까지 알려 줄게.</p>
     </div>
   </section>
 
@@ -99,8 +99,8 @@
       {% if fallback_used %}
       <div class="notice" role="status">
         <div>
-          <strong>AI가 지금 바빠서 기본 예시 코디를 보여드려요.</strong>
-          입력하신 메인 아이템과 스타일 무드만 반영됐고, 날씨는 반영되지 않았어요. 잠시 후 다시 눌러 보세요.
+          <strong>지금 추천이 좀 밀려서 예시 코디부터 보여 줄게.</strong>
+          입력한 메인 아이템이랑 무드만 반영됐고, 날씨는 반영 안 됐어. 잠깐 뒤에 다시 눌러 봐.
         </div>
       </div>
       {% endif %}
@@ -113,17 +113,17 @@
       </form>
       <div class="card reroll">
         <button type="submit" form="rerollForm" name="change" value="all" class="btn">↻ 다른 코디 받기</button>
-        <p class="reroll-hint"><span aria-hidden="true">ⓘ</span> 입고 싶은 옷은 그대로 두고 나머지를 새로 골라요.</p>
+        <p class="reroll-hint"><span aria-hidden="true">ⓘ</span> 입고 싶은 옷은 그대로 두고 나머지만 새로 골라 줄게.</p>
       </div>
       {% if log_id and not fallback_used %}
       <div class="rate" id="rate" data-log="{{ log_id }}" data-token="{{ csrf_token() }}" data-url="{{ url_for('feedback') }}">
-        <p class="rate-title">이 추천은 어땠나요?</p>
+        <p class="rate-title">이 코디 어때?</p>
         <div class="rate-btns">
-          <button type="button" class="rate-btn" data-rating="up">👍 좋아요</button>
-          <button type="button" class="rate-btn" data-rating="down">👎 별로예요</button>
+          <button type="button" class="rate-btn" data-rating="up">👍 좋아</button>
+          <button type="button" class="rate-btn" data-rating="down">👎 별로야</button>
         </div>
         <div class="rate-reasons" id="rateReasons" hidden>
-          <p class="sub">어떤 점이 아쉬웠나요? (선택)</p>
+          <p class="sub">어떤 점이 아쉬웠어? (선택)</p>
           <div class="chips">
             {% for r in reasons %}<button type="button" class="reason" data-reason="{{ r }}">{{ r }}</button>{% endfor %}
           </div>
@@ -132,7 +132,7 @@
       {% endif %}
       <div class="actions">
         {% if fallback_used %}
-        <div class="guest-save"><p class="sub">예시 코디는 저장되지 않아요. AI 추천이 정상일 때 다시 받아 저장해 주세요.</p></div>
+        <div class="guest-save"><p class="sub">예시 코디는 저장 안 돼. 추천이 정상일 때 다시 받아서 저장해 줘.</p></div>
         {% elif current_user %}
         <form method="post" action="{{ url_for('save') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -143,12 +143,12 @@
           <input type="hidden" name="main_item" value="{{ form.main_item }}">
           {% for b in form.basics %}<input type="hidden" name="basics" value="{{ b }}">{% endfor %}
           <input type="hidden" name="result_json" value="{{ result_json }}">
-          <button type="submit" class="cta">나만의 룩북에 저장</button>
+          <button type="submit" class="cta">룩북에 저장</button>
         </form>
         {% else %}
         <div class="guest-save">
           <a class="btn dark" href="{{ url_for('login') }}">로그인하고 저장하기</a>
-          <p class="sub">로그인하면 이 코디를 나만의 룩북에 저장할 수 있어요. (이 결과는 로그인하면 사라지니, 마음에 들면 먼저 가입한 뒤 다시 추천받아 주세요.)</p>
+          <p class="sub">로그인하면 이 코디를 룩북에 저장할 수 있어. (로그인하면 지금 결과는 사라지니까, 마음에 들면 먼저 가입하고 다시 추천받아 줘.)</p>
         </div>
         {% endif %}
       </div>
@@ -156,7 +156,7 @@
       <div class="card mag mag-empty">
         <header class="mag-head"><span>TODAY'S LOOKBOOK</span><span class="js-today"></span></header>
         <p class="mag-cover">Your look<br><em>is coming.</em></p>
-        <p class="mag-summary">왼쪽에서 날씨와 일정, 입고 싶은 옷을 고르면 이 페이지가 오늘의 코디로 채워져요.</p>
+        <p class="mag-summary">왼쪽에서 날씨랑 일정, 입고 싶은 옷을 고르면 여기가 오늘 코디로 채워져.</p>
         <div class="mag-slots" aria-hidden="true">
           <div><span>TOP</span>—</div><div><span>BOTTOM</span>—</div><div><span>SHOES</span>—</div>
         </div>
@@ -168,10 +168,10 @@
 <div class="loading-overlay" id="loadingOverlay" hidden>
   <div class="loading-box" role="status" aria-live="polite">
     <div class="loading-spin" aria-hidden="true"></div>
-    <p class="loading-title" id="loadingTitle">코디를 짜고 있어요</p>
-    <p class="loading-step" id="loadingStep">날씨와 일정을 확인하는 중…</p>
+    <p class="loading-title" id="loadingTitle">코디 짜는 중</p>
+    <p class="loading-step" id="loadingStep">날씨랑 일정 확인하는 중…</p>
     <div class="loading-bar" aria-hidden="true"><span></span></div>
-    <p class="loading-note">보통 몇 초, 길면 1분까지 걸려요.</p>
+    <p class="loading-note">보통 몇 초, 길면 1분까지 걸려.</p>
   </div>
 </div>
 
@@ -186,14 +186,15 @@
   });
 
   // 지금 날씨 불러오기: 브라우저 위치 → Open-Meteo(키 없는 무료 날씨 API) → 날씨·체감 기온 자동 선택
-  var WEATHERS = {{ weathers|map(attribute=0)|list|tojson }};   // 맑음, 흐림, 비, 눈·한파
-  var TEMPS = {{ temps|tojson }};                                 // 쌀쌀함, 서늘함, 따뜻함, 무더움, 영하
+  var WEATHERS = {{ weathers|map(attribute=0)|list|tojson }};   // 맑음, 흐림, 비, 눈, 한파
+  var TEMPS = {{ temps|tojson }};                                 // 영하, 추움, 쌀쌀함, 서늘함, 따뜻함, 더움
   function weatherIndex(code, t) {
-    if ([71, 73, 75, 77, 85, 86].indexOf(code) >= 0 || t < 0) return 3;              // 눈·한파
+    if ([71, 73, 75, 77, 85, 86].indexOf(code) >= 0) return 3;                         // 눈
+    if (t <= -5) return 4;                                                             // 한파 (체감 -5°C 이하)
     if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return 2;  // 비
     return code <= 1 ? 0 : 1;                                                          // 맑음 / 흐림
   }
-  function tempIndex(t) { return t < 0 ? 4 : t < 16 ? 0 : t < 20 ? 1 : t < 26 ? 2 : 3; }
+  function tempIndex(t) { return t < 0 ? 0 : t < 10 ? 1 : t < 16 ? 2 : t < 20 ? 3 : t < 26 ? 4 : 5; }
   window.lookbookWeather = { weatherIndex: weatherIndex, tempIndex: tempIndex };
   function pick(name, value) {
     var el = Array.prototype.find.call(form.querySelectorAll('input[name="' + name + '"]'), function (i) { return i.value === value; });
@@ -202,8 +203,8 @@
   var wBtn = document.getElementById('weatherBtn'), wMsg = document.getElementById('weatherMsg');
   function wSay(text) { wMsg.textContent = text; wMsg.hidden = false; }
   wBtn.addEventListener('click', function () {
-    if (!navigator.geolocation) { wSay('이 브라우저는 위치 정보를 지원하지 않아요. 직접 골라 주세요.'); return; }
-    wBtn.disabled = true; wSay('위치를 확인하는 중...');
+    if (!navigator.geolocation) { wSay('이 브라우저는 위치 정보를 지원 안 해. 직접 골라 줘.'); return; }
+    wBtn.disabled = true; wSay('위치 확인하는 중...');
     navigator.geolocation.getCurrentPosition(function (pos) {
       var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + pos.coords.latitude.toFixed(2) +
         '&longitude=' + pos.coords.longitude.toFixed(2) + '&current=apparent_temperature,weather_code&timezone=auto';
@@ -211,17 +212,17 @@
         var t = j.current.apparent_temperature, code = j.current.weather_code;
         pick('weather', WEATHERS[weatherIndex(code, t)]);
         pick('temp', TEMPS[tempIndex(t)]);
-        wSay('지금 체감 ' + Math.round(t) + '°C · ' + WEATHERS[weatherIndex(code, t)] + '(으)로 맞췄어요.');
-      }).catch(function () { wSay('날씨를 불러오지 못했어요. 직접 골라 주세요.'); })
+        wSay('지금 체감 ' + Math.round(t) + '°C · ' + WEATHERS[weatherIndex(code, t)] + '(으)로 맞췄어.');
+      }).catch(function () { wSay('날씨를 못 불러왔어. 직접 골라 줘.'); })
         .finally(function () { wBtn.disabled = false; });
-    }, function () { wBtn.disabled = false; wSay('위치 권한이 없어서 날씨를 불러오지 못했어요. 직접 골라 주세요.'); },
+    }, function () { wBtn.disabled = false; wSay('위치 권한이 없어서 날씨를 못 불러왔어. 직접 골라 줘.'); },
     { timeout: 10000, maximumAge: 600000 });
   });
 
   // 다른 코디 받기 / 이 칸만 바꾸기: 누른 버튼에 대기 문구 표시, 나머지 버튼은 잠금
   // 생성 중 팝업 (서버가 결과를 한 번에 보내므로, 단계 문구는 시간에 맞춰 바꿔 보여 줌)
   var overlay = document.getElementById('loadingOverlay'), stepTimer = null;
-  var STEPS = ['날씨와 일정을 확인하는 중…', 'AI가 나머지 두 칸을 고르는 중…', '무신사에서 비슷한 상품을 찾는 중…', '거의 다 됐어요. 조금만 기다려 주세요…'];
+  var STEPS = ['날씨랑 일정 확인하는 중…', '나머지 두 칸 고르는 중…', '무신사에서 비슷한 상품 찾는 중…', '거의 다 됐어. 조금만 기다려 줘…'];
   function showLoading(title) {
     var i = 0;
     document.getElementById('loadingTitle').textContent = title;
@@ -235,7 +236,7 @@
   window.addEventListener('pageshow', function (e) {
     if (!e.persisted) return;
     overlay.hidden = true; clearInterval(stepTimer);
-    btn.disabled = false; btn.textContent = '✦ AI 맞춤 룩북 생성하기';
+    btn.disabled = false; btn.textContent = '코디 보기';
     document.querySelectorAll('[form="rerollForm"]').forEach(function (b) { b.disabled = false; });
   });
 
@@ -248,7 +249,7 @@
         hidden.type = 'hidden'; hidden.name = 'change'; hidden.value = e.submitter.value; reroll.appendChild(hidden);
         e.submitter.textContent = '다시 짜는 중...';
       }
-      showLoading(e.submitter && e.submitter.value !== 'all' ? '그 칸만 다시 고르고 있어요' : '다른 코디를 짜고 있어요');
+      showLoading(e.submitter && e.submitter.value !== 'all' ? '그 칸만 다시 고르는 중' : '다른 코디 짜는 중');
     });
   }
 
@@ -256,7 +257,7 @@
   form.addEventListener('submit', function () {
     btn.disabled = true;
     btn.textContent = '코디 짜는 중...';
-    showLoading('코디를 짜고 있어요');
+    showLoading('코디 짜는 중');
   });
 
   // 👍/👎 평가: 페이지를 새로고침하지 않고 서버에 보냄 (같은 추천을 다시 누르면 평가가 바뀜)
@@ -272,12 +273,12 @@
       fetch(rate.dataset.url, { method: 'POST', body: data })
         .then(function (res) { return res.json().then(function (j) { return { ok: res.ok && j.ok, j: j }; }); })
         .then(function (r) {
-          if (!r.ok) { toast((r.j && r.j.message) || '저장에 실패했어요.', 'err'); return; }
+          if (!r.ok) { toast((r.j && r.j.message) || '저장 못 했어.', 'err'); return; }
           rate.querySelectorAll('.rate-btn').forEach(function (b) { b.classList.toggle('on', b.dataset.rating === rating); });
           rate.querySelectorAll('.reason').forEach(function (b) { b.classList.toggle('on', b.dataset.reason === reason); });
-          toast(rating === 'up' ? '평가해 주셔서 고마워요!' : (reason ? '의견 고마워요. 더 좋아지도록 반영할게요.' : '평가를 남겼어요. 이유를 골라 주시면 더 도움이 돼요.'), 'ok');
+          toast(rating === 'up' ? '평가 고마워!' : (reason ? '의견 고마워. 더 좋아지게 반영할게.' : '평가 남겼어. 이유도 골라 주면 더 도움이 돼.'), 'ok');
         })
-        .catch(function () { toast('네트워크 오류로 저장하지 못했어요.', 'err'); });
+        .catch(function () { toast('네트워크 오류로 저장 못 했어.', 'err'); });
     }
     rate.querySelectorAll('.rate-btn').forEach(function (b) {
       b.addEventListener('click', function () {

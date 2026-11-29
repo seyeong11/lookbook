@@ -162,11 +162,11 @@ check(26, "관리자가 아니면 관리자 화면이 보이지 않는다 (404)"
 tok_adm = token(adm, "/admin/settings")
 adm.post("/admin/settings/ai", data={"csrf_token": tok_adm, "enabled": "0"})
 html = c.post("/recommend", data=form(tok)).get_data(as_text=True)
-off_ok = appmod.db.get_setting("ai_enabled") == "0" and "AI가 지금 바빠서" in html and 'id="rate"' not in html
+off_ok = appmod.db.get_setting("ai_enabled") == "0" and "추천이 좀 밀려서" in html and 'id="rate"' not in html
 adm.post("/admin/settings/ai", data={"csrf_token": tok_adm, "enabled": "1"})
 html = c.post("/recommend", data=form(tok)).get_data(as_text=True)
 check(27, "관리자가 AI를 끄면 예시 코디(비상 모드)가 나오고, 켜면 다시 정상 추천된다",
-      off_ok and "AI가 지금 바빠서" not in html and 'id="rate"' in html and appmod.db.get_setting("ai_enabled") == "1")
+      off_ok and "추천이 좀 밀려서" not in html and 'id="rate"' in html and appmod.db.get_setting("ai_enabled") == "1")
 r = a.post("/admin/settings/ai", data={"csrf_token": tok_a, "enabled": "0"})
 check(28, "관리자가 아니면 AI 설정을 바꿀 수 없다", r.status_code == 404 and appmod.db.get_setting("ai_enabled") == "1")
 victim = appmod.db.get_user_by_username("verify_a")

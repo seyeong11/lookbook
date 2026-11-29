@@ -5,15 +5,15 @@
 <div class="logs">
   {% include "_admin_nav.html" %}
   <h1>AI 호출 기록</h1>
-  <p class="sub">검증 기록용 자료예요. 비상(fallback)은 AI가 실패해서 예시 코디를 보여준 횟수예요.</p>
+  <p class="sub">검증 기록용 자료야. 비상(fallback)은 AI가 실패해서 예시 코디를 보여 준 횟수야.</p>
 
   <div class="stats">
     <div class="card stat"><span>전체 호출</span><strong>{{ stats.total }}</strong></div>
     <div class="card stat"><span>AI 성공</span><strong>{{ stats.ok }}</strong>{% if stats.total %}<small>{{ (stats.ok * 100 / stats.total)|round(1) }}%</small>{% endif %}</div>
     <div class="card stat"><span>비상 모드</span><strong>{{ stats.fallback }}</strong></div>
     <div class="card stat"><span>성공 평균 시간</span><strong>{{ (stats.avg_ms / 1000)|round(1) }}초</strong></div>
-    <div class="card stat"><span>👍 좋아요</span><strong>{{ stats.up }}</strong></div>
-    <div class="card stat"><span>👎 별로예요</span><strong>{{ stats.down }}</strong></div>
+    <div class="card stat"><span>👍 좋아</span><strong>{{ stats.up }}</strong></div>
+    <div class="card stat"><span>👎 별로야</span><strong>{{ stats.down }}</strong></div>
     <div class="card stat"><span>만족도</span><strong>{% if stats.satisfaction is not none %}{{ stats.satisfaction }}%{% else %}-{% endif %}</strong><small>평가 {{ stats.rated }}건 기준</small></div>
   </div>
 
@@ -34,7 +34,7 @@
   <p><a class="btn dark" href="{{ url_for('admin_logs_csv') }}">CSV 내려받기</a></p>
 
   {% if not logs %}
-    <div class="card empty"><h3>아직 기록이 없어요</h3><p>코디를 추천받으면 여기에 쌓여요.</p></div>
+    <div class="card empty"><h3>아직 기록이 없어</h3><p>코디를 추천받으면 여기에 쌓여.</p></div>
   {% else %}
   <div class="table-wrap">
     <table>

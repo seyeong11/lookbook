@@ -53,8 +53,8 @@ if os.environ.get("RENDER"):
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
 # (값, 아이콘) 형태. 값은 서버에서 검증할 때 그대로 비교합니다.
-WEATHERS = [("맑음", "☀️"), ("흐림", "☁️"), ("비", "🌧️"), ("눈·한파", "❄️")]
-TEMPS = ["쌀쌀함 (10~15°C)", "서늘함 (16~19°C)", "따뜻함 (20~25°C)", "무더움 (26°C+)", "영하·혹한 (<0°C)"]
+WEATHERS = [("맑음", "☀️"), ("흐림", "☁️"), ("비", "🌧️"), ("눈", "❄️"), ("한파", "🥶")]
+TEMPS = ["영하 (0°C 아래)", "추움 (0~9°C)", "쌀쌀함 (10~15°C)", "서늘함 (16~19°C)", "따뜻함 (20~25°C)", "더움 (26°C 이상)"]
 PURPOSES = [
     ("캠퍼스 일상", "🏫"), ("데이트·소개팅", "🌷"), ("발표·단정하게", "💼"),
     ("카페·전시 외출", "☕"), ("운동·액티비티", "🏃"),
@@ -85,7 +85,7 @@ MAX_ITEM_LEN = 40
 FITS = ["여유 있게", "정사이즈", "슬림하게"]  # 선호 핏 (비워 두면 '상관없음')
 HEIGHT_MIN, HEIGHT_MAX = 130, 210  # 키(cm) 입력 범위. 저장하지 않고 추천 요청에만 사용
 # 👎 를 눌렀을 때 고르는 이유 (프롬프트를 어디서 고칠지 알려주는 근거)
-REASONS = ["옷 조합이 어색해요", "설명이 어려워요", "대체 아이템이 이상해요", "날씨·목적에 안 맞아요", "기타"]
+REASONS = ["옷 조합이 어색해", "설명이 어려워", "대체 아이템이 이상해", "날씨·목적이랑 안 맞아", "기타"]
 MAX_RATABLE = 30  # 한 세션에서 평가할 수 있는 최근 추천 개수
 
 # AI 호출 기록 화면(/admin/logs)을 볼 수 있는 관리자 아이디. .env 에 ADMIN_USERNAME=내아이디 로 지정 (없으면 아무도 못 봄)
@@ -176,7 +176,7 @@ def admin_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if g.user is None:
-            flash("로그인이 필요해요.")
+            flash("로그인이 필요해.")
             return redirect(url_for("login"))
         if not is_admin():
             abort(404)  # 관리자 화면이 있다는 사실도 숨김
@@ -188,7 +188,7 @@ def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if g.user is None:
-            flash("로그인이 필요해요.")
+            flash("로그인이 필요해.")
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped
@@ -205,7 +205,7 @@ def _weather_text(weather, temp):
 
 def _default_form(mood=None):
     return {
-        "weather": WEATHERS[0][0], "temp": TEMPS[0], "purpose": PURPOSES[0][0],
+        "weather": WEATHERS[0][0], "temp": TEMPS[2], "purpose": PURPOSES[0][0],
         "mood": mood if mood in _names(MOODS) else MOODS[0][0], "main_item": "", "basics": [], "height": "", "fit": "",
     }
 
@@ -223,21 +223,21 @@ def _form_from_request(src):
 def _validate(form):
     """폼 입력 검증. 오류 메시지를 반환(문제 없으면 None)."""
     if form["weather"] not in _names(WEATHERS):
-        return "날씨를 선택해 주세요."
+        return "날씨를 골라 줘."
     if form["temp"] not in TEMPS:
-        return "체감 기온을 선택해 주세요."
+        return "체감 기온을 골라 줘."
     if form["purpose"] not in _names(PURPOSES):
-        return "외출 목적을 선택해 주세요."
+        return "외출 목적을 골라 줘."
     if form["mood"] not in _names(MOODS):
-        return "선호 스타일 무드를 선택해 주세요."
+        return "스타일 무드를 골라 줘."
     if not form["main_item"]:
-        return "꼭 입고 싶은 메인 아이템을 적어 주세요. (예: 오버사이즈 회색 후드티)"
+        return "꼭 입고 싶은 메인 아이템을 적어 줘. (예: 오버사이즈 회색 후드티)"
     if len(form["main_item"]) > MAX_ITEM_LEN:
-        return f"아이템 설명은 {MAX_ITEM_LEN}자 이내로 적어 주세요."
+        return f"아이템은 {MAX_ITEM_LEN}자 안으로 적어 줘."
     if form["height"] and not (form["height"].isdigit() and HEIGHT_MIN <= int(form["height"]) <= HEIGHT_MAX):
-        return f"키는 {HEIGHT_MIN}~{HEIGHT_MAX} 사이의 숫자(cm)로 적어 주세요. 비워 두셔도 돼요."
+        return f"키는 {HEIGHT_MIN}~{HEIGHT_MAX} 사이 숫자(cm)로 적어 줘. 비워 둬도 돼."
     if form["fit"] and form["fit"] not in FITS:
-        return "선호 핏을 다시 선택해 주세요."
+        return "선호 핏을 다시 골라 줘."
     return None
 
 
@@ -329,7 +329,7 @@ def _keep_slots(result, previous, change):
     """한 칸만 바꾸기: AI가 다른 칸까지 바꿨더라도 나머지 두 칸은 이전 아이템으로 되돌린다."""
     for slot in ai.SLOT_NAMES:
         if slot != change and result["outfit"][slot]["name"] != previous[slot]:
-            result["outfit"][slot] = {"name": previous[slot], "reason": "이전 코디에서 그대로 유지했어요."}
+            result["outfit"][slot] = {"name": previous[slot], "reason": "이전 코디에서 그대로 뒀어."}
             result["search_queries"][slot] = previous[slot]
 
 
@@ -407,9 +407,9 @@ def recommend():
     allowed, wait = limiter.hit_all([(f"rec-min:{ip}", RATE_PER_MIN, 60), (f"rec-day:{ip}", RATE_PER_DAY, 86400)])
     if not allowed:
         if wait > 3600:
-            flash("오늘 받을 수 있는 추천 횟수를 모두 사용했어요. 내일 다시 이용해 주세요.")
+            flash("오늘 받을 수 있는 추천을 다 썼어. 내일 다시 와 줘.")
         else:
-            flash(f"짧은 시간에 너무 많이 요청했어요. {wait}초 뒤에 다시 시도해 주세요.")
+            flash(f"너무 빨리 여러 번 눌렀어. {wait}초 뒤에 다시 해 줘.")
         return _render_index(form, status=429)
 
     weather_text = _weather_text(form["weather"], form["temp"])
@@ -455,13 +455,13 @@ def feedback():
     try:
         log_id = int(request.form.get("log_id", ""))
     except ValueError:
-        return jsonify(ok=False, message="잘못된 요청이에요."), 400
+        return jsonify(ok=False, message="잘못된 요청이야."), 400
     if log_id not in session.get("rate_ids", []):  # 내가 받은 추천만 평가 가능
-        return jsonify(ok=False, message="평가할 수 없는 추천이에요."), 403
+        return jsonify(ok=False, message="평가할 수 없는 추천이야."), 403
 
     rating = {"up": 1, "down": -1}.get(request.form.get("rating", ""))
     if rating is None:
-        return jsonify(ok=False, message="잘못된 요청이에요."), 400
+        return jsonify(ok=False, message="잘못된 요청이야."), 400
     reason = request.form.get("reason", "")
     if rating == 1 or reason not in REASONS:  # 👍 에는 이유가 없고, 목록에 없는 이유는 버림
         reason = ""
@@ -470,9 +470,9 @@ def feedback():
         saved = db.set_rating(log_id, rating, reason)
     except Exception as e:  # noqa: BLE001
         print(f"[평가 저장 실패] {type(e).__name__}: {e}")
-        return jsonify(ok=False, message="저장에 실패했어요. 잠시 후 다시 시도해 주세요."), 500
+        return jsonify(ok=False, message="저장 못 했어. 잠깐 뒤에 다시 해 줘."), 500
     if not saved:
-        return jsonify(ok=False, message="평가할 수 없는 추천이에요."), 404
+        return jsonify(ok=False, message="평가할 수 없는 추천이야."), 404
     return jsonify(ok=True)
 
 
@@ -486,14 +486,14 @@ def save():
     except (ValueError, ai.AIError):
         result = None
     if error or result is None:
-        flash("저장할 코디 정보가 올바르지 않아요. 다시 추천받아 주세요.")
+        flash("저장할 코디 정보가 이상해. 다시 추천받아 줘.")
         return redirect(url_for("index"))
 
     look_id = db.add_look(
         g.user["id"], _weather_text(form["weather"], form["temp"]), form["purpose"], form["mood"],
         form["main_item"], ",".join(form["basics"]), json.dumps(result, ensure_ascii=False),
     )
-    flash("나만의 룩북에 저장했어요!", "ok")
+    flash("룩북에 저장했어!", "ok")
     return redirect(url_for("detail", look_id=look_id))
 
 
@@ -541,7 +541,7 @@ def detail(look_id):
 @login_required
 def delete(look_id):
     db.delete_look(look_id, g.user["id"])
-    flash("룩북에서 삭제했어요.", "ok")
+    flash("룩북에서 지웠어.", "ok")
     return redirect(url_for("saved"))
 
 
@@ -566,7 +566,7 @@ def share_look(look_id):
         abort(404)
     if not row["share_token"]:
         db.set_share_token(look_id, g.user["id"], secrets.token_urlsafe(16))
-        flash("공유 링크를 만들었어요. 링크를 가진 사람은 로그인 없이 이 코디를 볼 수 있어요.", "ok")
+        flash("공유 링크 만들었어. 링크 가진 사람은 로그인 없이 이 코디를 볼 수 있어.", "ok")
     return redirect(url_for("detail", look_id=look_id))
 
 
@@ -575,7 +575,7 @@ def share_look(look_id):
 def unshare_look(look_id):
     if not db.set_share_token(look_id, g.user["id"], None):
         abort(404)
-    flash("공유를 껐어요. 이전 링크로는 더 이상 볼 수 없어요.", "ok")
+    flash("공유 껐어. 이전 링크로는 이제 못 봐.", "ok")
     return redirect(url_for("detail", look_id=look_id))
 
 
@@ -607,27 +607,27 @@ def register():
 
     error = None
     if not USERNAME_RE.match(username):
-        error = "아이디는 3~20자의 한글, 영문, 숫자, 밑줄(_)만 쓸 수 있어요."
+        error = "아이디는 3~20자 한글, 영문, 숫자, 밑줄(_)만 쓸 수 있어."
     elif len(password) < MIN_PASSWORD_LEN or len(password) > MAX_PASSWORD_LEN:
-        error = f"비밀번호는 {MIN_PASSWORD_LEN}자 이상으로 만들어 주세요."
+        error = f"비밀번호는 {MIN_PASSWORD_LEN}자 이상으로 만들어 줘."
     elif password != password2:
-        error = "비밀번호 확인이 일치하지 않아요."
+        error = "비밀번호 확인이 달라."
     if error:
         flash(error)
         return render_template("register.html", username=username), 400
 
     allowed, wait = limiter.hit(f"reg:{client_ip()}", REGISTER_PER_HOUR, 3600)
     if not allowed:
-        flash("짧은 시간에 가입 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.")
+        flash("가입 요청이 너무 많아. 잠깐 뒤에 다시 해 줘.")
         return render_template("register.html", username=username), 429
 
     user_id = db.create_user(username, generate_password_hash(password))
     if user_id is None:
-        flash("이미 사용 중인 아이디예요.")
+        flash("이미 있는 아이디야.")
         return render_template("register.html", username=username), 409
 
     _start_session(user_id)
-    flash(f"{username}님, 가입을 환영해요!", "ok")
+    flash(f"{username}, 가입 환영해!", "ok")
     return redirect(url_for("index"))
 
 
@@ -646,7 +646,7 @@ def login():
     wait = max(limiter.retry_after(user_key, LOGIN_MAX_FAILS, LOGIN_WINDOW),
                limiter.retry_after(ip_key, LOGIN_IP_MAX_FAILS, LOGIN_WINDOW))
     if wait:
-        flash(f"로그인 시도가 너무 많아요. {-(-wait // 60)}분 뒤에 다시 시도해 주세요.")
+        flash(f"로그인 시도가 너무 많아. {-(-wait // 60)}분 뒤에 다시 해 줘.")
         return render_template("login.html", username=username), 429
 
     user = db.get_user_by_username(username)
@@ -655,12 +655,12 @@ def login():
     if not user or not valid:
         limiter.add(user_key)
         limiter.add(ip_key)
-        flash("아이디 또는 비밀번호가 올바르지 않아요.")
+        flash("아이디나 비밀번호가 틀렸어.")
         return render_template("login.html", username=username), 401
 
     limiter.reset(user_key)
     _start_session(user["id"])
-    flash(f"{user['username']}님, 어서 오세요!", "ok")
+    flash(f"{user['username']}, 어서 와!", "ok")
     return redirect(url_for("index"))
 
 
@@ -697,18 +697,18 @@ def account_password():
     new2 = request.form.get("new2") or ""
     ok, wait = _check_current_password(current)
     if wait:
-        flash(f"비밀번호를 너무 많이 틀렸어요. {-(-wait // 60)}분 뒤에 다시 시도해 주세요.")
+        flash(f"비밀번호를 너무 많이 틀렸어. {-(-wait // 60)}분 뒤에 다시 해 줘.")
     elif not ok:
-        flash("현재 비밀번호가 올바르지 않아요.")
+        flash("지금 비밀번호가 틀렸어.")
     elif not (MIN_PASSWORD_LEN <= len(new) <= MAX_PASSWORD_LEN):
-        flash(f"새 비밀번호는 {MIN_PASSWORD_LEN}자 이상으로 만들어 주세요.")
+        flash(f"새 비밀번호는 {MIN_PASSWORD_LEN}자 이상으로 만들어 줘.")
     elif new != new2:
-        flash("새 비밀번호가 서로 달라요. 다시 입력해 주세요.")
+        flash("새 비밀번호 두 개가 달라. 다시 입력해 줘.")
     elif new == current:
-        flash("지금 쓰는 비밀번호와 다른 비밀번호로 바꿔 주세요.")
+        flash("지금이랑 다른 비밀번호로 바꿔 줘.")
     else:
         db.set_password(g.user["id"], generate_password_hash(new))
-        flash("비밀번호를 바꿨어요.", "ok")
+        flash("비밀번호 바꿨어.", "ok")
     return redirect(url_for("account"))
 
 
@@ -716,25 +716,25 @@ def account_password():
 @login_required
 def account_delete():
     if _is_admin_account(g.user):
-        flash("관리자 계정은 탈퇴할 수 없어요.")
+        flash("관리자 계정은 탈퇴할 수 없어.")
         return redirect(url_for("account"))
     ok, wait = _check_current_password(request.form.get("password") or "")
     if wait:
-        flash(f"비밀번호를 너무 많이 틀렸어요. {-(-wait // 60)}분 뒤에 다시 시도해 주세요.")
+        flash(f"비밀번호를 너무 많이 틀렸어. {-(-wait // 60)}분 뒤에 다시 해 줘.")
         return redirect(url_for("account"))
     if not ok:
-        flash("비밀번호가 올바르지 않아 탈퇴하지 않았어요.")
+        flash("비밀번호가 틀려서 탈퇴 안 했어.")
         return redirect(url_for("account"))
     db.delete_user(g.user["id"])
     session.clear()
-    flash("탈퇴했어요. 저장한 코디도 모두 지웠어요. 그동안 이용해 주셔서 고마워요.", "ok")
+    flash("탈퇴했어. 저장한 코디도 다 지웠어. 그동안 써 줘서 고마워.", "ok")
     return redirect(url_for("home"))
 
 
 @app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
-    flash("로그아웃했어요.", "ok")
+    flash("로그아웃했어.", "ok")
     return redirect(url_for("home"))
 
 
@@ -758,7 +758,7 @@ def admin_logs_csv():
     writer = csv.writer(out)
     writer.writerow(["id", "시각", "결과", "모델", "걸린시간(ms)", "평가", "평가사유", "날씨", "목적", "무드", "메인아이템", "요약", "오류"])
     for r in db.list_ai_logs(5000):
-        rating = {1: "좋아요", -1: "별로예요"}.get(r["rating"], "")
+        rating = {1: "좋아", -1: "별로야"}.get(r["rating"], "")
         writer.writerow([_csv_safe(v) for v in (r["id"], r["created_at"], r["status"], r["model"], r["ms"], rating, r["reason"],
                                                r["weather"], r["purpose"], r["mood"], r["main_item"], r["summary"], r["error"])])
     body = "\ufeff" + out.getvalue()  # BOM: 엑셀에서 한글이 깨지지 않게
@@ -786,10 +786,10 @@ def admin_delete_user(user_id):
     if target is None:
         abort(404)
     if target["id"] == g.user["id"] or (ADMIN_USERNAME and target["username"].lower() == ADMIN_USERNAME.lower()):
-        flash("관리자 계정은 삭제할 수 없어요.")
+        flash("관리자 계정은 삭제할 수 없어.")
         return redirect(url_for("admin_users"))
     db.delete_user(user_id)
-    flash(f"{target['username']} 회원과 저장한 코디를 삭제했어요.", "ok")
+    flash(f"{target['username']} 회원이랑 저장한 코디를 지웠어.", "ok")
     return redirect(url_for("admin_users"))
 
 
@@ -808,7 +808,7 @@ def admin_settings():
 def admin_toggle_ai():
     on = request.form.get("enabled") == "1"
     db.set_setting("ai_enabled", "1" if on else "0")
-    flash("AI를 켰어요. 이제 Gemini가 코디를 만들어요." if on else "AI를 껐어요. 추천은 예시 코디(비상 모드)로 나와요.", "ok")
+    flash("AI 켰어. 이제 Gemini가 코디를 만들어." if on else "AI 껐어. 추천은 예시 코디(비상 모드)로 나와.", "ok")
     return redirect(url_for("admin_settings"))
 
 
@@ -816,24 +816,24 @@ def admin_toggle_ai():
 @admin_required
 def admin_clear_cache():
     n = db.clear_shop_cache()
-    flash(f"상품 캐시 {n}건을 비웠어요. 다음 추천부터 무신사에서 새로 찾아요.", "ok")
+    flash(f"상품 캐시 {n}건 비웠어. 다음 추천부터 무신사에서 새로 찾아.", "ok")
     return redirect(url_for("admin_settings"))
 
 
 # ───────── 오류 화면 ─────────
 @app.errorhandler(400)
 def bad_request(_e):
-    return render_template("message.html", title="요청이 만료되었어요", text="화면을 새로고침한 뒤 다시 시도해 주세요."), 400
+    return render_template("message.html", title="요청이 만료됐어", text="화면을 새로고침하고 다시 해 줘."), 400
 
 
 @app.errorhandler(404)
 def not_found(_e):
-    return render_template("message.html", title="페이지를 찾을 수 없어요", text="주소를 다시 확인해 주세요."), 404
+    return render_template("message.html", title="페이지를 못 찾았어", text="주소를 다시 확인해 줘."), 404
 
 
 @app.errorhandler(413)
 def too_large(_e):
-    return render_template("message.html", title="입력이 너무 커요", text="내용을 줄여서 다시 시도해 주세요."), 413
+    return render_template("message.html", title="입력이 너무 커", text="내용을 줄여서 다시 해 줘."), 413
 
 
 # ───────── 발표/시연용 데모 계정 ─────────
@@ -861,7 +861,7 @@ def ensure_demo_account():
         return
     for weather, temp, purpose, mood, item in DEMO_LOOKS:
         result = ai.fallback(item, mood)
-        result["summary"] = f"{item}{ai._eul_reul(item)} 중심으로 {mood} 분위기를 살린 저장 코디예요."
+        result["summary"] = f"{item}{ai._eul_reul(item)} 중심으로 {mood} 분위기를 살린 저장 코디야."
         db.add_look(user_id, _weather_text(weather, temp), purpose, mood, item, "", json.dumps(result, ensure_ascii=False))
     print(f"[데모 계정] '{name}' 계정과 예시 코디 {len(DEMO_LOOKS)}개를 만들었어요.")
 

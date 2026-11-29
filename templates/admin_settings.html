@@ -9,7 +9,7 @@
   <section class="card admin-box setting">
     <div>
       <h3>AI 코디 생성 <span class="ai-badge {{ 'on' if ai_enabled else 'off' }}">{{ '켜짐' if ai_enabled else '꺼짐' }}</span></h3>
-      <p class="sub">끄면 Gemini를 부르지 않고 무드별 예시 코디(비상 모드)를 보여줘요. AI가 실패했을 때 화면이 어떻게 나오는지 시연하거나, 무료 사용량을 아낄 때 써요.</p>
+      <p class="sub">끄면 Gemini를 부르지 않고 무드별 예시 코디(비상 모드)를 보여 줘. AI가 실패했을 때 화면이 어떻게 나오는지 시연하거나, 무료 사용량을 아낄 때 써.</p>
     </div>
     <form method="post" action="{{ url_for('admin_toggle_ai') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -21,9 +21,9 @@
   <section class="card admin-box setting">
     <div>
       <h3>무신사 상품 캐시 <small>{{ cache_count }}건</small></h3>
-      <p class="sub">같은 검색어의 상품은 3일 동안 저장해 두고 다시 써요. 상품 사진이나 가격이 바뀌었을 때 비우면 다음 추천부터 새로 찾아요.</p>
+      <p class="sub">같은 검색어의 상품은 3일 동안 저장해 두고 다시 써. 상품 사진이나 가격이 바뀌었을 때 비우면 다음 추천부터 새로 찾아.</p>
     </div>
-    <form method="post" action="{{ url_for('admin_clear_cache') }}" data-confirm="상품 캐시 {{ cache_count }}건을 비울까요?" data-confirm-yes="비우기">
+    <form method="post" action="{{ url_for('admin_clear_cache') }}" data-confirm="상품 캐시 {{ cache_count }}건을 비울까?" data-confirm-yes="비우기">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit">캐시 비우기</button>
     </form>
@@ -31,7 +31,7 @@
 
   <section class="card admin-box">
     <h3>사용량 제한</h3>
-    <p class="sub">Gemini 무료 사용량을 지키기 위한 제한이에요. 값은 Render 환경변수로 바꿀 수 있어요.</p>
+    <p class="sub">Gemini 무료 사용량을 지키려는 제한이야. 값은 Render 환경변수로 바꿀 수 있어.</p>
     <ul class="rank">
       <li><span>오늘 서버 전체 AI 호출</span><b>{{ daily_used }} / {{ daily_cap }}회</b></li>
       <li><span>한 IP가 1분에 받을 수 있는 추천</span><b>{{ rate_per_min }}회</b></li>

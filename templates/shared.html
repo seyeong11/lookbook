@@ -7,7 +7,7 @@
 <div class="narrow">
   <p class="kicker">SHARED LOOK</p>
   <h1>친구가 공유한 코디</h1>
-  <p class="sub">‘오늘의 룩북’에서 AI가 추천한 코디예요.</p>
+  <p class="sub">‘오늘의 룩북’에서 추천받은 코디야.</p>
   {{ look_card(look, result, products or {}, stamp=row.created_at[5:10]|replace('-', '.')) }}
   <div class="shared-cta">
     <a class="btn dark" href="{{ url_for('home') }}">나도 코디 추천받기 →</a>

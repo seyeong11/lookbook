@@ -11,7 +11,7 @@
     <h3>친구에게 공유하기</h3>
     {% if row.share_token %}
       {% set link = url_for('shared', token=row.share_token, _external=True) %}
-      <p class="sub">링크를 가진 사람은 로그인 없이 이 코디를 볼 수 있어요. 아이디는 보이지 않아요.</p>
+      <p class="sub">링크를 가진 사람은 로그인 없이 이 코디를 볼 수 있어. 아이디는 안 보여.</p>
       <div class="share-row">
         <input type="text" id="shareLink" value="{{ link }}" readonly aria-label="공유 링크">
         <button type="button" class="btn dark" id="copyLink">복사</button>
@@ -21,7 +21,7 @@
         <button type="submit" class="link-btn">공유 끄기</button>
       </form>
     {% else %}
-      <p class="sub">공유 링크를 만들면 로그인하지 않은 친구도 이 코디를 볼 수 있어요.</p>
+      <p class="sub">공유 링크를 만들면 로그인 안 한 친구도 이 코디를 볼 수 있어.</p>
       <form method="post" action="{{ url_for('share_look', look_id=row.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn dark">공유 링크 만들기</button>
@@ -31,7 +31,7 @@
 
   <div class="actions">
     <a class="btn" href="{{ url_for('saved') }}">룩북 목록으로</a>
-    <form method="post" action="{{ url_for('delete', look_id=row.id) }}" data-confirm="이 코디를 삭제할까요? 삭제하면 되돌릴 수 없어요." data-confirm-yes="삭제">
+    <form method="post" action="{{ url_for('delete', look_id=row.id) }}" data-confirm="이 코디 삭제할래? 삭제하면 되돌릴 수 없어." data-confirm-yes="삭제">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="danger">삭제</button>
     </form>
@@ -44,8 +44,8 @@
       var input = document.getElementById('shareLink');
       input.select();
       (navigator.clipboard ? navigator.clipboard.writeText(input.value) : Promise.reject())
-        .then(function () { toast('링크를 복사했어요.', 'ok'); })
-        .catch(function () { document.execCommand('copy'); toast('링크를 복사했어요.', 'ok'); });
+        .then(function () { toast('링크 복사했어.', 'ok'); })
+        .catch(function () { document.execCommand('copy'); toast('링크 복사했어.', 'ok'); });
     });
   }
 </script>

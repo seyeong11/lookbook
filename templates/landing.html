@@ -4,19 +4,19 @@
 {% block content %}
 <section class="land-hero">
   <div class="land-hero-in">
-    <p class="land-kicker">AI PERSONAL STYLING</p>
-    <h1>옷 하나만 정하세요.<br>나머지는 AI가 맞춰요.</h1>
-    <p class="land-lead">날씨와 일정에 맞는 상의·하의·신발을 쉬운 말로 추천하고, 실제 상품까지 찾아 드려요.</p>
-    <a class="land-cta" href="{{ url_for('index') }}">무료로 코디 받기 →</a>
+    <p class="land-kicker">TODAY'S OUTFIT</p>
+    <h1>입고 싶은 옷 하나만 골라.<br>나머지는 맞춰 줄게.</h1>
+    <p class="land-lead">날씨랑 일정에 맞는 상의·하의·신발을 쉬운 말로 골라 주고, 실제 상품까지 찾아 줄게.</p>
+    <a class="land-cta" href="{{ url_for('index') }}">지금 코디 받기 →</a>
   </div>
 </section>
 
 <section class="land-sec">
   <p class="kicker">HOW IT WORKS</p>
   <ol class="land-steps">
-    <li><span>01</span><strong>날씨·목적</strong><p>오늘 날씨와 일정을 골라요.</p></li>
-    <li><span>02</span><strong>메인 아이템</strong><p>꼭 입고 싶은 옷 하나를 적어요.</p></li>
-    <li><span>03</span><strong>AI 코디</strong><p>나머지 코디와 상품 링크를 받아요.</p></li>
+    <li><span>01</span><strong>날씨·목적</strong><p>오늘 날씨랑 일정을 골라.</p></li>
+    <li><span>02</span><strong>메인 아이템</strong><p>꼭 입고 싶은 옷 하나만 적어.</p></li>
+    <li><span>03</span><strong>코디 완성</strong><p>나머지 코디랑 상품 링크까지 받아.</p></li>
   </ol>
 </section>
 
@@ -33,14 +33,14 @@
 </section>
 
 <section class="land-sec">
-  <p class="kicker">EXAMPLE · 이런 결과를 받아요</p>
+  <p class="kicker">EXAMPLE · 이렇게 나와</p>
   <div class="land-example">
     {{ look_card(look, example, products, stamp='EXAMPLE', compact=True) }}
   </div>
 </section>
 
 <section class="land-end">
-  <h2>오늘 코디, 지금 정해 볼까요?</h2>
+  <h2>오늘 코디, 지금 정해 볼까?</h2>
   <a class="land-cta" href="{{ url_for('index') }}">코디 받으러 가기 →</a>
 </section>
 {% endblock %}

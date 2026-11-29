@@ -572,3 +572,7 @@ table.subs td small { display: block; margin-top: 3px; color: var(--muted); font
 .lb-title span { font-weight: 400; color: #9a9a9a; }
 .lb-meta { margin: 0; font-size: .8rem; color: var(--muted); word-break: keep-all; }
 .lb-empty .btn { margin-top: 6px; }
+
+/* 날씨 5칸 한 줄 */
+.tiles { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.tile span { padding: 12px 2px; font-size: .8rem; }

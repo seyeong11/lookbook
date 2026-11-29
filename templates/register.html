@@ -6,7 +6,7 @@
 <div class="auth">
   <p class="kicker">CREATE ACCOUNT</p>
   <h1>회원가입</h1>
-  <p class="sub">가입하면 마음에 드는 코디를 저장해 둘 수 있어요.</p>
+  <p class="sub">가입하면 마음에 드는 코디를 저장해 둘 수 있어.</p>
 
   <form class="card authform" method="post" action="{{ url_for('register') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -18,7 +18,7 @@
     <input type="password" id="password2" name="password2" minlength="8" maxlength="100" autocomplete="new-password" required>
     <button type="submit" class="cta">가입하기</button>
   </form>
-  <p class="auth-switch">이미 계정이 있나요? <a href="{{ url_for('login') }}">로그인</a></p>
+  <p class="auth-switch">이미 계정 있어? <a href="{{ url_for('login') }}">로그인</a></p>
 </div>
 </div>
 {% endblock %}
