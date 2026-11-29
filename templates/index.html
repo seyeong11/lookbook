@@ -57,7 +57,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>5. 키 &amp; 선호 핏 <small>선택 · 저장 안 돼</small></legend>
+        <legend>5. 키 &amp; 선호 핏 <small>(선택)</small></legend>
         <div class="height-row">
           <input type="number" id="height" name="height" inputmode="numeric" min="130" max="210" placeholder="키 (cm)" value="{{ form.height }}">
           <span>cm</span>
@@ -68,11 +68,10 @@
           <label class="chip"><input type="radio" name="fit" value="{{ f }}" {{ 'checked' if form.fit == f }}><span>{{ f }}</span></label>
           {% endfor %}
         </div>
-        <p class="hint">키는 추천 만들 때만 쓰고, 보관함이나 기록엔 안 남아. 몸무게는 안 받아.</p>
       </fieldset>
 
       <details class="basics" {{ 'open' if form.basics }}>
-        <summary>6. 집에 있는 기본템 <small>(선택 · 있는 것만 체크하면 대신 입을 옷도 알려 줄게)</small></summary>
+        <summary>6. 집에 있는 기본템 <small>(선택)</small></summary>
         <div class="chips">
           {% for b in basics %}
           <label class="chip"><input type="checkbox" name="basics" value="{{ b }}" {{ 'checked' if b in form.basics }}><span>{{ b }}</span></label>
@@ -92,7 +91,6 @@
   {# ───────── 오른쪽: 결과 ───────── #}
   <section class="right" id="showcase" data-has-result="{{ '1' if result else '' }}">
     <p class="kicker">STYLING SHOWCASE</p>
-    <h2 class="right-title">오늘의 큐레이션</h2>
     <hr>
 
     {% if result %}
@@ -119,8 +117,8 @@
       <div class="rate" id="rate" data-log="{{ log_id }}" data-token="{{ csrf_token() }}" data-url="{{ url_for('feedback') }}">
         <p class="rate-title">이 코디 어때?</p>
         <div class="rate-btns">
-          <button type="button" class="rate-btn" data-rating="up">👍 좋아</button>
-          <button type="button" class="rate-btn" data-rating="down">👎 별로야</button>
+          <button type="button" class="rate-btn" data-rating="up">👍 좋아요</button>
+          <button type="button" class="rate-btn" data-rating="down">👎 별로예요</button>
         </div>
         <div class="rate-reasons" id="rateReasons" hidden>
           <p class="sub">어떤 점이 아쉬웠어? (선택)</p>
