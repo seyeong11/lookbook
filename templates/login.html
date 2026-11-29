@@ -6,7 +6,6 @@
 <div class="auth">
   <p class="kicker">WELCOME BACK</p>
   <h1>로그인</h1>
-  <p class="sub">저장한 코디를 룩북에서 다시 볼 수 있어.</p>
 
   <form class="card authform" method="post" action="{{ url_for('login') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -16,7 +15,7 @@
     <input type="password" id="password" name="password" autocomplete="current-password" required>
     <button type="submit" class="cta">로그인</button>
   </form>
-  <p class="auth-switch">아직 계정 없어? <a href="{{ url_for('register') }}">회원가입</a></p>
+  <a class="auth-alt" href="{{ url_for('register') }}">회원가입</a>
 </div>
 </div>
 {% endblock %}

@@ -80,7 +80,7 @@
         </div>
       </details>
 
-      <button type="submit" class="cta" id="submitBtn">코디 보기</button>
+      <button type="submit" class="cta" id="submitBtn">코디 추천 받기</button>
     </form>
 
     <div class="note">
@@ -236,7 +236,7 @@
   window.addEventListener('pageshow', function (e) {
     if (!e.persisted) return;
     overlay.hidden = true; clearInterval(stepTimer);
-    btn.disabled = false; btn.textContent = '코디 보기';
+    btn.disabled = false; btn.textContent = '코디 추천 받기';
     document.querySelectorAll('[form="rerollForm"]').forEach(function (b) { b.disabled = false; });
   });
 
