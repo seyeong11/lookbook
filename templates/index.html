@@ -220,14 +220,16 @@
   // 다른 코디 받기 / 이 칸만 바꾸기: 누른 버튼에 대기 문구 표시, 나머지 버튼은 잠금
   // 생성 중 팝업 (서버가 결과를 한 번에 보내므로, 단계 문구는 시간에 맞춰 바꿔 보여 줌)
   var overlay = document.getElementById('loadingOverlay'), stepTimer = null;
+  var SLOT_NAMES = { top: '상의', bottom: '하의', shoes: '신발' };
   var STEPS = ['날씨와 일정 확인하는 중…', '나머지 두 칸 고르는 중…', '무신사에서 비슷한 상품 찾는 중…', '거의 다 됐어요. 조금만 기다려 주세요…'];
-  function showLoading(title) {
-    var i = 0;
+  function showLoading(title, slot) {
+    var i = 0, steps = STEPS.slice();
+    if (slot) steps[1] = slot + ' 고르는 중…';   // 한 칸만 바꿀 때는 그 칸 이름으로
     document.getElementById('loadingTitle').textContent = title;
-    document.getElementById('loadingStep').textContent = STEPS[0];
+    document.getElementById('loadingStep').textContent = steps[0];
     overlay.hidden = false;
     stepTimer = setInterval(function () {
-      if (i < STEPS.length - 1) document.getElementById('loadingStep').textContent = STEPS[++i];
+      if (i < steps.length - 1) document.getElementById('loadingStep').textContent = steps[++i];
     }, 2500);
   }
   // 뒤로 가기로 돌아왔을 때 팝업과 잠긴 버튼이 남아 있지 않게
@@ -247,7 +249,9 @@
         hidden.type = 'hidden'; hidden.name = 'change'; hidden.value = e.submitter.value; reroll.appendChild(hidden);
         e.submitter.textContent = '다시 짜는 중...';
       }
-      showLoading(e.submitter && e.submitter.value !== 'all' ? '그 칸만 다시 고르는 중' : '다른 코디 짜는 중');
+      var slot = e.submitter && SLOT_NAMES[e.submitter.value];
+      if (slot) showLoading(slot + ' 다시 고르는 중', slot);
+      else showLoading('다른 코디 짜는 중');
     });
   }
 
