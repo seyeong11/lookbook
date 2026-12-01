@@ -8,7 +8,7 @@ products / product_keywords: 상품 카탈로그. AI 추천 아이템 이름을 
 """
 import os
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "instance", "lookbook.db"))
 
@@ -20,8 +20,12 @@ def get_conn():
     return conn
 
 
+# 서버(Render)는 UTC 로 돌기 때문에 한국 시간으로 고정해서 기록합니다.
+KST = timezone(timedelta(hours=9), "KST")
+
+
 def _now():
-    return datetime.now().strftime("%Y-%m-%d %H:%M")
+    return datetime.now(KST).strftime("%Y-%m-%d %H:%M")
 
 
 def init_db():
@@ -353,8 +357,7 @@ def clear_shop_cache():
 # ───────── 관리자: 대시보드 ─────────
 def admin_overview(days=7):
     """서비스 현황: 회원·저장·추천 수, 최근 며칠 일별 추천 수, 인기 무드/목적/메인 아이템."""
-    from datetime import timedelta
-    today = datetime.now().date()
+    today = datetime.now(KST).date()
     day_keys = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
     with get_conn() as conn:
         users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]

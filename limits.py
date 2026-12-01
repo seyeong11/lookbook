@@ -9,7 +9,7 @@ import time
 from collections import deque
 
 _now = time.monotonic
-_today = lambda: time.strftime("%Y-%m-%d")
+_today = lambda: time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))  # 한국 날짜 기준
 
 MAX_KEYS = 20000       # 기록해 두는 키 개수 상한 (공격으로 메모리가 커지는 것 방지)
 MAX_PER_KEY = 2000     # 키 하나당 기록해 두는 시각 개수 상한
